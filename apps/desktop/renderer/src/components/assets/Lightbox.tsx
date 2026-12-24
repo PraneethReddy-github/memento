@@ -41,8 +41,12 @@ export function Lightbox({ index, total, get, onRange, onIndex, onClose, actions
   const video = useRef<HTMLVideoElement>(null);
   const { data: detail } = useDetail(asset?.id);
 
-  useEffect(() => onRange(Math.max(0, index - 1), Math.min(total - 1, index + 1)), [index, total, onRange]);
-  useEffect(() => root.current?.focus(), []);
+  useEffect(() => {
+    onRange(Math.max(0, index - 1), Math.min(total - 1, index + 1));
+  }, [index, total, onRange]);
+  useEffect(() => {
+    root.current?.focus();
+  }, []);
   useEffect(() => {
     // The neighbours are decoded ahead so that paging feels instant.
     for (const at of [index + 1, index - 1]) {
@@ -292,7 +296,10 @@ function PhotoView({
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
-      className={cx("absolute inset-0 overflow-hidden", t.scale > 1 ? "cursor-grab active:cursor-grabbing" : "cursor-zoom-in")}
+      className={cx(
+        "absolute inset-0 overflow-hidden",
+        t.scale > 1 ? "cursor-grab active:cursor-grabbing" : "cursor-zoom-in",
+      )}
     >
       <div
         className="grid size-full place-items-center p-4"
@@ -300,9 +307,18 @@ function PhotoView({
       >
         <div
           className="relative max-h-full max-w-full"
-          style={{ aspectRatio: ratio, width: `min(100%, ${ratio} * (100vh - 5rem))`, backgroundColor: asset.color ?? undefined }}
+          style={{
+            aspectRatio: ratio,
+            width: `min(100%, ${ratio} * (100vh - 5rem))`,
+            backgroundColor: asset.color ?? undefined,
+          }}
         >
-          <img src={`/media/${asset.id}/preview`} alt="" draggable={false} className="absolute inset-0 size-full object-contain" />
+          <img
+            src={`/media/${asset.id}/preview`}
+            alt=""
+            draggable={false}
+            className="absolute inset-0 size-full object-contain"
+          />
           {t.scale > 1 && canUseOriginal && (
             <img
               src={`/media/${asset.id}/original`}
@@ -315,7 +331,12 @@ function PhotoView({
           {face && (
             <span
               className="absolute rounded-md border-2 border-white shadow-[0_1px_4px_oklch(0_0_0/0.6)]"
-              style={{ left: `${face.x * 100}%`, top: `${face.y * 100}%`, width: `${face.w * 100}%`, height: `${face.h * 100}%` }}
+              style={{
+                left: `${face.x * 100}%`,
+                top: `${face.y * 100}%`,
+                width: `${face.w * 100}%`,
+                height: `${face.h * 100}%`,
+              }}
             />
           )}
         </div>
@@ -401,15 +422,7 @@ export function SingleItem({ id, eventId, onClose }: { id: string; eventId: stri
   const get = useCallback((index: number) => (index === 0 ? data : undefined), [data]);
   return (
     <>
-      <Lightbox
-        index={0}
-        total={1}
-        get={get}
-        onRange={nothing}
-        onIndex={nothing}
-        onClose={onClose}
-        actions={actions}
-      />
+      <Lightbox index={0} total={1} get={get} onRange={nothing} onIndex={nothing} onClose={onClose} actions={actions} />
       {actions.dialogs}
     </>
   );

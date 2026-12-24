@@ -59,8 +59,8 @@ export function SimilarPage() {
             ]}
           />
           <p className="text-ink-3">
-            {data && `${format.plural(data.pages[0]!.total, "group")}. `}Tick what you want to keep. The rest goes to the
-            trash, where you can restore it.
+            {data && `${format.plural(data.pages[0]!.total, "group")}. `}Tick what you want to keep. The rest goes to
+            the trash, where you can restore it.
           </p>
         </div>
         {isPending ? (
@@ -86,7 +86,9 @@ export function SimilarPage() {
 }
 
 function StackRow({ stack, onOpen }: { stack: Stack; onOpen: (id: string) => void }) {
-  const [keep, setKeep] = useState<ReadonlySet<string>>(() => new Set(stack.assets.filter((a) => a.best).map((a) => a.id)));
+  const [keep, setKeep] = useState<ReadonlySet<string>>(
+    () => new Set(stack.assets.filter((a) => a.best).map((a) => a.id)),
+  );
   const resolve = useAction((ids: string[] | null) => post(`/api/stacks/${stack.id}/resolve`, { keep: ids }));
   const removed = stack.assets.length - keep.size;
   return (
@@ -129,7 +131,11 @@ function StackRow({ stack, onOpen }: { stack: Stack; onOpen: (id: string) => voi
                 className="block h-44 overflow-hidden rounded-[3px]"
                 style={{ aspectRatio: (a.width ?? 1) / (a.height ?? 1), backgroundColor: a.color ?? undefined }}
               >
-                <img src={`/media/${a.id}/thumb`} alt="" className={cx("size-full object-cover transition-opacity", !on && "opacity-45")} />
+                <img
+                  src={`/media/${a.id}/thumb`}
+                  alt=""
+                  className={cx("size-full object-cover transition-opacity", !on && "opacity-45")}
+                />
               </button>
               <span
                 className={cx(

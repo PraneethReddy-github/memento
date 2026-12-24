@@ -132,7 +132,9 @@ export function ImportDialog({ paths: initial = [], eventId }: { paths?: string[
               ))}
             </ul>
           ) : (
-            <p className="text-ink-3">Folders are searched including everything inside them. You can also drop files onto the window.</p>
+            <p className="text-ink-3">
+              Folders are searched including everything inside them. You can also drop files onto the window.
+            </p>
           )}
         </div>
 

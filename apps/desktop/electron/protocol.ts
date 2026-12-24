@@ -52,7 +52,8 @@ export function serve(root: string, backend: Backend, devServer: string | null):
       if (BACKEND.test(url.pathname)) return await forward(backend, request, url);
       const tile = TILE.exec(url.pathname);
       if (tile) return await tiles.get(tile[1]!, tile[2]!, tile[3]!);
-      if (devServer) return await net.fetch(devServer + url.pathname + url.search, { bypassCustomProtocolHandlers: true });
+      if (devServer)
+        return await net.fetch(devServer + url.pathname + url.search, { bypassCustomProtocolHandlers: true });
       return await file(root, url.pathname);
     } catch (error) {
       if (request.signal.aborted) return refuse(499, "Cancelled.");

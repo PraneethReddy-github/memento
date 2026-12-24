@@ -1,0 +1,32 @@
+@import "../../../packages/ui/src/theme.css";
+@import "@fontsource-variable/bricolage-grotesque";
+
+@source "./";
+
+@theme {
+  --font-title: "Bricolage Grotesque Variable", "Hanken Grotesk Variable", ui-sans-serif, system-ui, sans-serif;
+  --text-ui: 15px;
+  --text-note: 14px;
+}
+
+@layer base {
+  html {
+    font-size: 16px;
+    -webkit-text-size-adjust: 100%;
+    overscroll-behavior-y: contain;
+  }
+  body {
+    min-height: 100dvh;
+    padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+  }
+}
+
+@layer utilities {
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+  .no-callout {
+    -webkit-touch-callout: none;
+    user-select: none;
+  }
+}

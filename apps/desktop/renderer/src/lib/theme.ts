@@ -22,9 +22,9 @@ export function useTheme(appearance: Settings["appearance"] | undefined): void {
   const { theme = "system", accent = "safelight", reduce_motion: calm = false } = appearance ?? {};
   useEffect(() => {
     const root = document.documentElement;
-    root.dataset["theme"] = theme === "system" ? (systemDark ? "dark" : "light") : theme;
-    root.dataset["accent"] = accent;
-    root.dataset["reduceMotion"] = String(calm);
+    root.dataset.theme = theme === "system" ? (systemDark ? "dark" : "light") : theme;
+    root.dataset.accent = accent;
+    root.dataset.reduceMotion = String(calm);
     void window.memento.setTheme(theme, { background: hex("--panel"), symbols: hex("--ink-2") });
   }, [theme, accent, calm, systemDark]);
 }

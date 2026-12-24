@@ -1,6 +1,19 @@
 import { Badge, Button, Confirm, Field, format, Input, Note, Select, Skeleton, Switch, toast } from "@memento/ui";
 import { useIsMutating, useQuery } from "@tanstack/react-query";
-import { CircleAlert, CircleCheck, CircleDashed, Copy, Globe, Info, Network, Play, RefreshCw, ServerCog, Square, TriangleAlert } from "lucide-react";
+import {
+  CircleAlert,
+  CircleCheck,
+  CircleDashed,
+  Copy,
+  Globe,
+  Info,
+  Network,
+  Play,
+  RefreshCw,
+  ServerCog,
+  Square,
+  TriangleAlert,
+} from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { copyLink, Invitations } from "../components/Invitations";
 import { PageBody, PageHeader, Rows, Section } from "../components/Page";
@@ -14,9 +27,24 @@ type Config = Settings["hosting"];
 type Mode = Config["mode"];
 
 const MODES: { value: Mode; icon: ReactNode; title: string; text: string }[] = [
-  { value: "lan", icon: <Network />, title: "Same Wi-Fi", text: "Only devices in this network. Nothing reaches the internet. Best during the event." },
-  { value: "tunnel", icon: <Globe />, title: "Internet", text: "Through a free Cloudflare Tunnel, without changing your router. Best after the event." },
-  { value: "custom", icon: <ServerCog />, title: "Own domain", text: "Behind your own web server or reverse proxy. For people who run one." },
+  {
+    value: "lan",
+    icon: <Network />,
+    title: "Same Wi-Fi",
+    text: "Only devices in this network. Nothing reaches the internet. Best during the event.",
+  },
+  {
+    value: "tunnel",
+    icon: <Globe />,
+    title: "Internet",
+    text: "Through a free Cloudflare Tunnel, without changing your router. Best after the event.",
+  },
+  {
+    value: "custom",
+    icon: <ServerCog />,
+    title: "Own domain",
+    text: "Behind your own web server or reverse proxy. For people who run one.",
+  },
 ];
 
 export function SharingPage() {
@@ -44,7 +72,12 @@ export function SharingPage() {
               Stop sharing
             </Button>
           ) : (
-            <Button variant="primary" icon={<Play className="size-4" />} busy={start.isPending || saving} onClick={begin}>
+            <Button
+              variant="primary"
+              icon={<Play className="size-4" />}
+              busy={start.isPending || saving}
+              onClick={begin}
+            >
               Start sharing
             </Button>
           )
@@ -65,8 +98,8 @@ export function SharingPage() {
           onClose={() => setAsking(false)}
           onConfirm={() => start.mutate()}
         >
-          Anyone who has an invitation link can reach the sign-in page from anywhere. Everyone sees only their own gallery and
-          the collections you shared, over an encrypted connection.
+          Anyone who has an invitation link can reach the sign-in page from anywhere. Everyone sees only their own
+          gallery and the collections you shared, over an encrypted connection.
           {settings.hosting.mode === "tunnel" &&
             " The traffic passes through Cloudflare, which ends the encryption at its servers and could technically see it."}
         </Confirm>
@@ -219,7 +252,11 @@ function Lan({ config, hosting, save }: { config: Config; hosting: Hosting; save
       <div className="grid grid-cols-2 gap-4">
         <Field label="Address of this computer" hint="Choose the network your guests are in.">
           {(p) => (
-            <Select {...p} value={config.lan_address ?? ""} onChange={(e) => save({ lan_address: e.target.value || null })}>
+            <Select
+              {...p}
+              value={config.lan_address ?? ""}
+              onChange={(e) => save({ lan_address: e.target.value || null })}
+            >
               <option value="">Automatic{hosting.addresses[0] && ` (${hosting.addresses[0].address})`}</option>
               {hosting.addresses.map((a) => (
                 <option key={a.address} value={a.address}>
@@ -286,7 +323,12 @@ function Tunnel({ config, hosting, save }: { config: Config; hosting: Hosting; s
         }
       >
         {(p) => (
-          <Select {...p} className="w-72" value={config.tunnel} onChange={(e) => save({ tunnel: e.target.value as Config["tunnel"] })}>
+          <Select
+            {...p}
+            className="w-72"
+            value={config.tunnel}
+            onChange={(e) => save({ tunnel: e.target.value as Config["tunnel"] })}
+          >
             <option value="quick">Temporary address</option>
             <option value="named">Permanent address with your account</option>
           </Select>
@@ -301,7 +343,10 @@ function Tunnel({ config, hosting, save }: { config: Config; hosting: Hosting; s
             value={config.tunnel_hostname ?? ""}
             onSave={(v) => save({ tunnel_hostname: v || null })}
           />
-          <Field label="Tunnel token" hint="From the Cloudflare dashboard. It is stored encrypted and never shown again.">
+          <Field
+            label="Tunnel token"
+            hint="From the Cloudflare dashboard. It is stored encrypted and never shown again."
+          >
             {(p) => (
               <div className="flex gap-2">
                 <Input
@@ -312,7 +357,11 @@ function Tunnel({ config, hosting, save }: { config: Config; hosting: Hosting; s
                   value={token}
                   onChange={(e) => setToken(e.target.value)}
                 />
-                <Button disabled={!token.trim()} busy={saveToken.isPending} onClick={() => saveToken.mutate(token.trim())}>
+                <Button
+                  disabled={!token.trim()}
+                  busy={saveToken.isPending}
+                  onClick={() => saveToken.mutate(token.trim())}
+                >
                   Save
                 </Button>
                 {hosting.has_tunnel_token && <Button onClick={() => saveToken.mutate(null)}>Remove</Button>}
@@ -324,7 +373,10 @@ function Tunnel({ config, hosting, save }: { config: Config; hosting: Hosting; s
       {tunnel.log.length > 0 && (
         <details>
           <summary className="font-medium text-ink-2">Messages of the tunnel program</summary>
-          <pre className="mt-2 max-h-52 overflow-auto rounded-lg bg-inset p-3 text-xs leading-relaxed text-ink-2" data-selectable>
+          <pre
+            className="mt-2 max-h-52 overflow-auto rounded-lg bg-inset p-3 text-xs leading-relaxed text-ink-2"
+            data-selectable
+          >
             {tunnel.log.join("\n")}
           </pre>
         </details>
@@ -350,7 +402,14 @@ function Custom({ config, save }: { config: Config; save: Save }) {
         label="Trusted proxies"
         hint="Addresses of your web server, separated by commas. Only they may report who a visitor is."
         value={config.trusted_proxies.join(", ")}
-        onSave={(v) => save({ trusted_proxies: v.split(",").map((a) => a.trim()).filter(Boolean) })}
+        onSave={(v) =>
+          save({
+            trusted_proxies: v
+              .split(",")
+              .map((a) => a.trim())
+              .filter(Boolean),
+          })
+        }
       />
       <Switch
         label="The web server runs on another computer"

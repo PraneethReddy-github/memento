@@ -1,6 +1,17 @@
 import { Badge, Button, Check, Confirm, Empty, Field, format, Input, Skeleton, Textarea, toast } from "@memento/ui";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, CircleCheck, Images, LogOut, MoreHorizontal, ScanFace, Smartphone, Trash2, UserCheck, UserX } from "lucide-react";
+import {
+  ArrowLeft,
+  CircleCheck,
+  Images,
+  LogOut,
+  MoreHorizontal,
+  ScanFace,
+  Smartphone,
+  Trash2,
+  UserCheck,
+  UserX,
+} from "lucide-react";
 import { useState } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router";
 import { AssetBrowser } from "../components/assets/AssetBrowser";
@@ -72,7 +83,12 @@ export function ParticipantPage() {
                 </Button>
               </>
             ) : (
-              <Button icon={<Smartphone className="size-4" />} disabled={blocked} busy={link.isPending} onClick={() => link.mutate()}>
+              <Button
+                icon={<Smartphone className="size-4" />}
+                disabled={blocked}
+                busy={link.isPending}
+                onClick={() => link.mutate()}
+              >
                 Link for a device
               </Button>
             )}
@@ -122,7 +138,9 @@ export function ParticipantPage() {
   );
 }
 
-const TabMuted = ({ value }: { value: number }) => <span className="tabular-nums text-ink-3">{format.count(value)}</span>;
+const TabMuted = ({ value }: { value: number }) => (
+  <span className="tabular-nums text-ink-3">{format.count(value)}</span>
+);
 
 function Items({ person, state }: { person: ParticipantDetail; state: "approved" | "pending" }) {
   const source = useLibrary({ participant_id: person.id, participant_state: state, view: "any" });
@@ -132,7 +150,11 @@ function Items({ person, state }: { person: ParticipantDetail; state: "approved"
     <AssetBrowser
       source={source}
       eventId={person.event_id}
-      decision={{ accept: state === "pending" ? "Add to gallery" : "Keep", reject: state === "pending" ? "Not them" : "Remove from gallery", run: decide }}
+      decision={{
+        accept: state === "pending" ? "Add to gallery" : "Keep",
+        reject: state === "pending" ? "Not them" : "Remove from gallery",
+        run: decide,
+      }}
       toolbar={
         <span className="text-ink-2">
           {state === "pending"
@@ -156,14 +178,24 @@ function Items({ person, state }: { person: ParticipantDetail; state: "approved"
 function Uploaded({ person }: { person: ParticipantDetail }) {
   const source = useLibrary({ contributor_id: person.id, view: "any" });
   return (
-    <AssetBrowser source={source} eventId={person.event_id} empty={<Empty icon={<Images />} title="Nothing uploaded yet" />} />
+    <AssetBrowser
+      source={source}
+      eventId={person.event_id}
+      empty={<Empty icon={<Images />} title="Nothing uploaded yet" />}
+    />
   );
 }
 
 const device = (agent: string): string => {
   const system = /iPhone|iPad|Android|Windows|Macintosh|CrOS|Linux/.exec(agent)?.[0] ?? "Unknown device";
   const browser = /Edg|Firefox|FxiOS|CriOS|Chrome|Safari/.exec(agent)?.[0];
-  const names: Record<string, string> = { Edg: "Edge", FxiOS: "Firefox", CriOS: "Chrome", Macintosh: "Mac", CrOS: "ChromeOS" };
+  const names: Record<string, string> = {
+    Edg: "Edge",
+    FxiOS: "Firefox",
+    CriOS: "Chrome",
+    Macintosh: "Mac",
+    CrOS: "ChromeOS",
+  };
   return [names[system] ?? system, browser && (names[browser] ?? browser)].filter(Boolean).join(", ");
 };
 
@@ -191,8 +223,8 @@ function About({ person }: { person: ParticipantDetail }) {
         </p>
         {person.registration === "manual" && (
           <p className="mt-2 max-w-[65ch] leading-relaxed text-ink-2">
-            {person.display_name} uses the gallery without face matching. Add items by hand: right-click them in the library
-            and choose “Add to gallery of”.
+            {person.display_name} uses the gallery without face matching. Add items by hand: right-click them in the
+            library and choose “Add to gallery of”.
           </p>
         )}
         {links.length > 0 && (
@@ -246,7 +278,9 @@ function About({ person }: { person: ParticipantDetail }) {
           <div className="mt-4 flex items-center justify-between gap-6">
             <p className="text-ink-2">
               Agreed{" "}
-              {format.moment(person.consents.find((c) => c.purpose === "face_matching" && c.granted && !c.withdrawn_at)?.created_at)}
+              {format.moment(
+                person.consents.find((c) => c.purpose === "face_matching" && c.granted && !c.withdrawn_at)?.created_at,
+              )}
             </p>
             <Button variant="danger" onClick={() => setWithdrawing(true)}>
               Delete face data…
@@ -285,10 +319,16 @@ function About({ person }: { person: ParticipantDetail }) {
                 {...p}
                 type="date"
                 className="w-44"
-                value={person.expires_at ? new Date(person.expires_at - new Date().getTimezoneOffset() * 60_000).toISOString().slice(0, 10) : ""}
+                value={
+                  person.expires_at
+                    ? new Date(person.expires_at - new Date().getTimezoneOffset() * 60_000).toISOString().slice(0, 10)
+                    : ""
+                }
                 onChange={(e) =>
                   save.mutate(
-                    e.target.value ? { expires_at: new Date(`${e.target.value}T23:59:59`).getTime() } : { clear_expiry: true },
+                    e.target.value
+                      ? { expires_at: new Date(`${e.target.value}T23:59:59`).getTime() }
+                      : { clear_expiry: true },
                   )
                 }
               />
@@ -332,8 +372,8 @@ function About({ person }: { person: ParticipantDetail }) {
           onClose={() => setWithdrawing(false)}
           onConfirm={() => withdraw.mutate()}
         >
-          Their reference photos, their consent and the face profiles of the matched people are erased. Items found by face
-          matching leave the gallery; items you added by hand stay.
+          Their reference photos, their consent and the face profiles of the matched people are erased. Items found by
+          face matching leave the gallery; items you added by hand stay.
         </Confirm>
       )}
     </PageBody>
@@ -369,4 +409,3 @@ function DeleteParticipant({ person, onClose }: { person: ParticipantDetail; onC
     </Confirm>
   );
 }
-

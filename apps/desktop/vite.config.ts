@@ -5,7 +5,13 @@ import { defineConfig } from "vite";
 export default defineConfig({
   root: import.meta.dirname + "/renderer",
   plugins: [react(), tailwindcss()],
-  build: { outDir: "../dist/renderer", emptyOutDir: true, assetsInlineLimit: 0, target: "chrome140", chunkSizeWarningLimit: 1500 },
+  build: {
+    outDir: "../dist/renderer",
+    emptyOutDir: true,
+    assetsInlineLimit: 0,
+    target: "chrome140",
+    chunkSizeWarningLimit: 1500,
+  },
   // The page itself is loaded from memento://app, which forwards to this server.
   server: { host: "127.0.0.1", port: 5273, strictPort: true, hmr: { protocol: "ws", host: "127.0.0.1", port: 5273 } },
 });

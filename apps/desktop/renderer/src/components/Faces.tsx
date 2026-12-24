@@ -5,7 +5,15 @@ import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { get } from "../lib/api";
 import type { FaceItem } from "../lib/types";
 
-export function FaceImage({ id, className = "size-12", alt = "" }: { id: string | null; className?: string; alt?: string }) {
+export function FaceImage({
+  id,
+  className = "size-12",
+  alt = "",
+}: {
+  id: string | null;
+  className?: string;
+  alt?: string;
+}) {
   const [broken, setBroken] = useState(false);
   if (!id || broken)
     return (
@@ -36,7 +44,11 @@ export function useFaces(key: string, path: string, query: Record<string, string
     initialPageParam: 0,
     getNextPageParam: (last, pages) => (last.faces.length === PAGE ? pages.length * PAGE : null),
   });
-  return { ...result, faces: result.data?.pages.flatMap((p) => p.faces) ?? [], total: result.data?.pages[0]?.total ?? 0 };
+  return {
+    ...result,
+    faces: result.data?.pages.flatMap((p) => p.faces) ?? [],
+    total: result.data?.pages[0]?.total ?? 0,
+  };
 }
 
 /** Calls ``load`` when the end of a list comes into view. */
@@ -98,7 +110,11 @@ export function FaceGrid({
               onDoubleClick={() => onOpen?.(face)}
               className="group relative block w-full"
             >
-              <FaceImage id={face.id} alt={`Face from ${format.taken(face.captured_at)}`} className={cx("aspect-square w-full transition-transform", on && "scale-90")} />
+              <FaceImage
+                id={face.id}
+                alt={`Face from ${format.taken(face.captured_at)}`}
+                className={cx("aspect-square w-full transition-transform", on && "scale-90")}
+              />
               <span
                 className={cx(
                   "absolute left-1.5 top-1.5 grid size-5 place-items-center rounded-full border-2 [&_svg]:size-3 [&_svg]:stroke-[3.5]",

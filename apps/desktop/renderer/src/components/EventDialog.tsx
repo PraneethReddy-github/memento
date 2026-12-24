@@ -44,7 +44,15 @@ export function EventForm({
     <div className="grid grid-cols-2 gap-4">
       <div className="col-span-2">
         <Field label="Name">
-          {(p) => <Input {...p} autoFocus={autoFocus} maxLength={120} placeholder="Summer in the Dolomites" {...bind("name")} />}
+          {(p) => (
+            <Input
+              {...p}
+              autoFocus={autoFocus}
+              maxLength={120}
+              placeholder="Summer in the Dolomites"
+              {...bind("name")}
+            />
+          )}
         </Field>
       </div>
       <Field label="From">{(p) => <Input {...p} type="date" {...bind("start_date")} />}</Field>
@@ -52,9 +60,14 @@ export function EventForm({
         {(p) => <Input {...p} type="date" min={value.start_date} {...bind("end_date")} />}
       </Field>
       <Field label="Location">{(p) => <Input {...p} maxLength={200} {...bind("location")} />}</Field>
-      <Field label="Theme">{(p) => <Input {...p} maxLength={120} placeholder="Family holiday" {...bind("theme")} />}</Field>
+      <Field label="Theme">
+        {(p) => <Input {...p} maxLength={120} placeholder="Family holiday" {...bind("theme")} />}
+      </Field>
       <div className="col-span-2">
-        <Field label="Description" hint="Participants see name, dates, location and description when they open the invitation.">
+        <Field
+          label="Description"
+          hint="Participants see name, dates, location and description when they open the invitation."
+        >
           {(p) => <Textarea {...p} maxLength={5000} {...bind("description")} />}
         </Field>
       </div>

@@ -1,7 +1,6 @@
 import {
   Badge,
   Button,
-
   Confirm,
   Dialog,
   Empty,
@@ -44,13 +43,16 @@ export function Invitations({ eventId, archived = false }: { eventId: string; ar
   return (
     <div className="grid gap-3">
       {hosting && !hosting.running && !!data?.length && (
-        <Note icon={<Info />} action={
+        <Note
+          icon={<Info />}
+          action={
             pathname !== "/sharing" && (
               <Link to="/sharing" className="shrink-0 font-medium text-accent-text hover:underline">
                 Set up sharing
               </Link>
             )
-          }>
+          }
+        >
           Links only work while sharing is on.
         </Note>
       )}
@@ -62,7 +64,12 @@ export function Invitations({ eventId, archived = false }: { eventId: string; ar
             icon={<QrCode />}
             title="Invite people to this event"
             action={
-              <Button variant="primary" icon={<Plus className="size-4" />} disabled={archived} onClick={() => setCreating(true)}>
+              <Button
+                variant="primary"
+                icon={<Plus className="size-4" />}
+                disabled={archived}
+                onClick={() => setCreating(true)}
+              >
                 New invitation
               </Button>
             }
@@ -96,7 +103,12 @@ export function Invitations({ eventId, archived = false }: { eventId: string; ar
                 </div>
                 {i.state === "active" && (
                   <>
-                    <Button size="sm" icon={<QrCode className="size-3.5" />} disabled={!i.url} onClick={() => setCode(i.id)}>
+                    <Button
+                      size="sm"
+                      icon={<QrCode className="size-3.5" />}
+                      disabled={!i.url}
+                      onClick={() => setCode(i.id)}
+                    >
                       QR code
                     </Button>
                     <Button
@@ -225,6 +237,9 @@ export function QrDialog({
 
 const DAY = 86_400_000;
 
+/** Four random digits from the secure generator, so that a PIN cannot be predicted. */
+const randomPin = (): string => String(1000 + (crypto.getRandomValues(new Uint32Array(1))[0]! % 9000));
+
 function CreateInvitation({
   eventId,
   onClose,
@@ -237,7 +252,7 @@ function CreateInvitation({
   const [kind, setKind] = useState<"event" | "individual">("event");
   const [label, setLabel] = useState("");
   const [usePin, setUsePin] = useState(false);
-  const [pin, setPin] = useState(() => String(Math.floor(1000 + Math.random() * 9000)));
+  const [pin, setPin] = useState(randomPin);
   const [approve, setApprove] = useState(true);
   const [days, setDays] = useState("30");
   const [limit, setLimit] = useState("");
@@ -328,12 +343,21 @@ function CreateInvitation({
         </div>
         <div className="grid grid-cols-2 gap-4">
           <Field label="Valid for (days)" hint="Leave empty for no end.">
-            {(p) => <Input {...p} type="number" min={1} max={3650} value={days} onChange={(e) => setDays(e.target.value)} />}
+            {(p) => (
+              <Input {...p} type="number" min={1} max={3650} value={days} onChange={(e) => setDays(e.target.value)} />
+            )}
           </Field>
           {kind === "event" && (
             <Field label="Limit" hint="How many people may join.">
               {(p) => (
-                <Input {...p} type="number" min={1} placeholder="No limit" value={limit} onChange={(e) => setLimit(e.target.value)} />
+                <Input
+                  {...p}
+                  type="number"
+                  min={1}
+                  placeholder="No limit"
+                  value={limit}
+                  onChange={(e) => setLimit(e.target.value)}
+                />
               )}
             </Field>
           )}
@@ -342,4 +366,3 @@ function CreateInvitation({
     </Dialog>
   );
 }
-

@@ -1,6 +1,28 @@
-import { Button, Check, cx, Dialog, Field, format, Input, Note, Segmented, Select, Skeleton, Switch, toast } from "@memento/ui";
+import {
+  Button,
+  Check,
+  cx,
+  Dialog,
+  Field,
+  format,
+  Input,
+  Note,
+  Segmented,
+  Select,
+  Skeleton,
+  Switch,
+  toast,
+} from "@memento/ui";
 import { useQuery } from "@tanstack/react-query";
-import { CircleCheck, FolderOpen, HardDriveDownload, HardDriveUpload, Info, ScrollText, TriangleAlert } from "lucide-react";
+import {
+  CircleCheck,
+  FolderOpen,
+  HardDriveDownload,
+  HardDriveUpload,
+  Info,
+  ScrollText,
+  TriangleAlert,
+} from "lucide-react";
 import { useEffect, useState } from "react";
 import { ModelPacks } from "../components/ModelPacks";
 import { PageBody, PageHeader, Section } from "../components/Page";
@@ -19,7 +41,10 @@ const TABS = [
   { key: "about", label: "About" },
 ] as const;
 
-type Part<K extends keyof Settings> = { settings: Settings; save: (values: Partial<Settings[K]>) => void };
+interface Part<K extends keyof Settings> {
+  settings: Settings;
+  save: (values: Partial<Settings[K]>) => void;
+}
 
 export function SettingsPage() {
   const { data: settings } = useSettings();
@@ -182,7 +207,10 @@ function Library({ settings, save }: Part<"library">) {
 
 function Processing({ settings, save }: Part<"processing">) {
   const p = settings.processing;
-  const { data: tools } = useQuery({ queryKey: ["capabilities"], queryFn: () => get<Capabilities>("/api/capabilities") });
+  const { data: tools } = useQuery({
+    queryKey: ["capabilities"],
+    queryFn: () => get<Capabilities>("/api/capabilities"),
+  });
   const number = (key: keyof typeof p) => (value: string) => save({ [key]: Number(value) });
   const encoders = tools?.video_encoders ?? [];
   return (
@@ -207,7 +235,11 @@ function Processing({ settings, save }: Part<"processing">) {
             checked={p.videos}
             onChange={(videos) => save({ videos })}
           />
-          <Switch label="Group similar photos and bursts" checked={p.similar} onChange={(similar) => save({ similar })} />
+          <Switch
+            label="Group similar photos and bursts"
+            checked={p.similar}
+            onChange={(similar) => save({ similar })}
+          />
           <Switch
             label="Name places"
             hint="Uses a list of cities that comes with the app, without the internet."
@@ -223,7 +255,12 @@ function Processing({ settings, save }: Part<"processing">) {
             hint="Shorter finds more people, but takes longer. Someone who appears only between two frames is missed."
           >
             {(f) => (
-              <Select {...f} className="w-44" value={p.video_interval_ms} onChange={(e) => save({ video_interval_ms: Number(e.target.value) })}>
+              <Select
+                {...f}
+                className="w-44"
+                value={p.video_interval_ms}
+                onChange={(e) => save({ video_interval_ms: Number(e.target.value) })}
+              >
                 {[...new Set([500, 1000, 2000, 5000, 10_000, p.video_interval_ms])]
                   .sort((a, b) => a - b)
                   .map((ms) => (
@@ -237,7 +274,11 @@ function Processing({ settings, save }: Part<"processing">) {
           <div className="grid grid-cols-2 gap-4">
             <Field label="Create a version for playback" hint="Browsers cannot play every camera format.">
               {(f) => (
-                <Select {...f} value={p.proxy_policy} onChange={(e) => save({ proxy_policy: e.target.value as typeof p.proxy_policy })}>
+                <Select
+                  {...f}
+                  value={p.proxy_policy}
+                  onChange={(e) => save({ proxy_policy: e.target.value as typeof p.proxy_policy })}
+                >
                   <option value="needed">When browsers need it</option>
                   <option value="always">Always, to save bandwidth</option>
                   <option value="never">Never</option>
@@ -323,7 +364,8 @@ function Privacy({ settings, save }: Part<"privacy">) {
       <Section title="On this computer">
         <div className="grid gap-5">
           <p className="leading-relaxed text-ink-2">
-            Memento sends no usage data and has no account. Face profiles and reference photos are encrypted, and the key is{" "}
+            Memento sends no usage data and has no account. Face profiles and reference photos are encrypted, and the
+            key is{" "}
             {status?.key_protection === "keychain"
               ? "stored in your system keychain."
               : "kept in a file only your user account can read, because no system keychain was found."}
@@ -376,7 +418,8 @@ function Backup() {
   });
   const { data: job } = useQuery({
     queryKey: ["jobs", "backup"],
-    queryFn: () => get<{ jobs: Job[] }>("/api/jobs", { state: "open", kind: "backup", limit: 1 }).then((r) => r.jobs[0] ?? null),
+    queryFn: () =>
+      get<{ jobs: Job[] }>("/api/jobs", { state: "open", kind: "backup", limit: 1 }).then((r) => r.jobs[0] ?? null),
     refetchInterval: (query) => (query.state.data ? 1000 : false),
   });
   const [open, setOpen] = useState<"create" | "restore" | null>(null);
@@ -398,12 +441,19 @@ function Backup() {
                 ? `Last backup ${format.moment(status.last_backup.at)}`
                 : "There is no backup yet."}
           </p>
-          <Button icon={<HardDriveDownload className="size-4" />} disabled={Boolean(job)} onClick={() => setOpen("create")}>
+          <Button
+            icon={<HardDriveDownload className="size-4" />}
+            disabled={Boolean(job)}
+            onClick={() => setOpen("create")}
+          >
             Create backup…
           </Button>
         </div>
       </Section>
-      <Section title="Restore" hint="Replaces everything in this library with the contents of a backup. The current library is kept in a separate folder.">
+      <Section
+        title="Restore"
+        hint="Replaces everything in this library with the contents of a backup. The current library is kept in a separate folder."
+      >
         <Button icon={<HardDriveUpload className="size-4" />} onClick={() => setOpen("restore")}>
           Restore a backup…
         </Button>
@@ -414,7 +464,13 @@ function Backup() {
   );
 }
 
-function CreateBackup({ estimate, onClose }: { estimate: { database: number; media: number } | undefined; onClose: () => void }) {
+function CreateBackup({
+  estimate,
+  onClose,
+}: {
+  estimate: { database: number; media: number } | undefined;
+  onClose: () => void;
+}) {
   const [folder, setFolder] = useState("");
   const [media, setMedia] = useState(true);
   const [secret, setSecret] = useState("");
@@ -471,12 +527,24 @@ function CreateBackup({ estimate, onClose }: { estimate: { database: number; med
         )}
         <Field label="Passphrase" hint="At least 8 characters. Write it down: it cannot be recovered.">
           {(p) => (
-            <Input {...p} type="password" autoComplete="new-password" value={secret} onChange={(e) => setSecret(e.target.value)} />
+            <Input
+              {...p}
+              type="password"
+              autoComplete="new-password"
+              value={secret}
+              onChange={(e) => setSecret(e.target.value)}
+            />
           )}
         </Field>
         <Field label="Repeat the passphrase" error={mismatch ? "The passphrases are different." : null}>
           {(p) => (
-            <Input {...p} type="password" autoComplete="new-password" value={repeat} onChange={(e) => setRepeat(e.target.value)} />
+            <Input
+              {...p}
+              type="password"
+              autoComplete="new-password"
+              value={repeat}
+              onChange={(e) => setRepeat(e.target.value)}
+            />
           )}
         </Field>
       </div>
@@ -537,14 +605,24 @@ function RestoreBackup({ onClose }: { onClose: () => void }) {
         </Field>
         {found && (
           <Note icon={<CircleCheck />}>
-            Created {format.moment(found.created_at)}, {found.includes_media ? "with" : "without"} original photos and videos.
+            Created {format.moment(found.created_at)}, {found.includes_media ? "with" : "without"} original photos and
+            videos.
           </Note>
         )}
         <Field label="Passphrase">
-          {(p) => <Input {...p} type="password" autoComplete="off" value={secret} onChange={(e) => setSecret(e.target.value)} />}
+          {(p) => (
+            <Input
+              {...p}
+              type="password"
+              autoComplete="off"
+              value={secret}
+              onChange={(e) => setSecret(e.target.value)}
+            />
+          )}
         </Field>
         <Check checked={sure} onChange={setSure}>
-          Replace the current library. Sharing stops and participants have to sign in again if they joined after the backup.
+          Replace the current library. Sharing stops and participants have to sign in again if they joined after the
+          backup.
         </Check>
       </div>
     </Dialog>
@@ -583,7 +661,10 @@ function About() {
       <Problems status={status} />
       {text !== null && (
         <Dialog title="Licences of the software inside Memento" width="max-w-3xl" onClose={() => setText(null)}>
-          <pre className="max-h-[60vh] overflow-auto whitespace-pre-wrap text-xs leading-relaxed text-ink-2" data-selectable>
+          <pre
+            className="max-h-[60vh] overflow-auto whitespace-pre-wrap text-xs leading-relaxed text-ink-2"
+            data-selectable
+          >
             {text}
           </pre>
         </Dialog>

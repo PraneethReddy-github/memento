@@ -69,7 +69,7 @@ export function Scrubber({
         if (e.buttons) onJump(index);
       }}
       onPointerLeave={() => setHover(null)}
-      className="group absolute inset-y-3 right-0 w-9 touch-none"
+      className="group absolute inset-y-3 right-0 w-11 touch-none"
     >
       {stops.map((stop) => {
         const newYear = stops.find((s) => s.month.slice(0, 4) === stop.month.slice(0, 4)) === stop;
@@ -78,7 +78,7 @@ export function Scrubber({
         return (
           <span
             key={stop.month}
-            className="pointer-events-none absolute right-2 flex items-center"
+            className="pointer-events-none absolute right-3.5 flex items-center"
             style={{ top: `${stop.at * 100}%` }}
           >
             {label ? (
@@ -90,12 +90,15 @@ export function Scrubber({
         );
       })}
       <span
-        className={cx("pointer-events-none absolute right-1 h-0.5 rounded-full bg-accent", hover === null ? "w-3" : "w-6")}
+        className={cx(
+          "pointer-events-none absolute right-0.5 h-0.5 rounded-full bg-accent",
+          hover === null ? "w-2.5" : "w-6",
+        )}
         style={{ top: `${position * 100}%` }}
       />
       {hover !== null && (
         <span
-          className="pointer-events-none absolute right-9 -translate-y-1/2 whitespace-nowrap rounded-md border border-line bg-raised px-2 py-1 text-xs font-medium shadow-pop"
+          className="pointer-events-none absolute right-11 -translate-y-1/2 whitespace-nowrap rounded-md border border-line bg-raised px-2 py-1 text-xs font-medium shadow-pop"
           style={{ top: `${position * 100}%` }}
         >
           {format.month(shown.month)}

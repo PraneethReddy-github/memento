@@ -15,7 +15,7 @@ import anyio
 import psutil
 import segno
 from fastapi import APIRouter, FastAPI, Query, Request, Response
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 from starlette.responses import StreamingResponse
 
 from .. import __version__
@@ -67,6 +67,9 @@ class WatchBody(BaseModel):
 
 
 class AssetQuery(BaseModel):
+    # An ignored filter would silently widen what a bulk action applies to.
+    model_config = ConfigDict(extra="forbid")
+
     event_id: str | None = None
     view: Literal[
         "library",

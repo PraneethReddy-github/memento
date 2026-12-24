@@ -6,7 +6,15 @@ export const emptyRules = (rules: Rules): boolean =>
   !Object.values(rules).some((v) => (Array.isArray(v) ? v.length > 0 : v != null && v !== ""));
 
 /** Conditions of a smart collection. All of them have to be true; of the categories, one is enough. */
-export function RulesForm({ eventId, value, onChange }: { eventId: string; value: Rules; onChange: (rules: Rules) => void }) {
+export function RulesForm({
+  eventId,
+  value,
+  onChange,
+}: {
+  eventId: string;
+  value: Rules;
+  onChange: (rules: Rules) => void;
+}) {
   const { data: categories = [] } = useCategories();
   const { data: facets } = useFacets(eventId);
   const { data: models } = useModels();
@@ -31,7 +39,9 @@ export function RulesForm({ eventId, value, onChange }: { eventId: string; value
                   onClick={() => set({ categories: on ? chosen.filter((k) => k !== key) : [...chosen, key] })}
                   className={cx(
                     "h-7 rounded-md border px-2.5 transition-colors",
-                    on ? "border-accent bg-accent-soft font-medium text-accent-text" : "border-line text-ink-2 hover:bg-hover hover:text-ink",
+                    on
+                      ? "border-accent bg-accent-soft font-medium text-accent-text"
+                      : "border-line text-ink-2 hover:bg-hover hover:text-ink",
                   )}
                 >
                   {c.name}
@@ -43,7 +53,11 @@ export function RulesForm({ eventId, value, onChange }: { eventId: string; value
       <div className="grid grid-cols-2 gap-4">
         <Field label="People" hint="Without people means that no face was found, which is not always right.">
           {(p) => (
-            <Select {...p} value={value.people ?? ""} onChange={(e) => set({ people: (e.target.value || null) as Rules["people"] })}>
+            <Select
+              {...p}
+              value={value.people ?? ""}
+              onChange={(e) => set({ people: (e.target.value || null) as Rules["people"] })}
+            >
               <option value="">Any</option>
               <option value="none">Without people</option>
               <option value="any">With people</option>
@@ -53,7 +67,11 @@ export function RulesForm({ eventId, value, onChange }: { eventId: string; value
         </Field>
         <Field label="Type">
           {(p) => (
-            <Select {...p} value={value.kind ?? ""} onChange={(e) => set({ kind: (e.target.value || null) as Rules["kind"] })}>
+            <Select
+              {...p}
+              value={value.kind ?? ""}
+              onChange={(e) => set({ kind: (e.target.value || null) as Rules["kind"] })}
+            >
               <option value="">Photos and videos</option>
               <option value="photo">Photos</option>
               <option value="video">Videos</option>
@@ -61,10 +79,24 @@ export function RulesForm({ eventId, value, onChange }: { eventId: string; value
           )}
         </Field>
         <Field label="From">
-          {(p) => <Input {...p} type="date" value={value.date_from ?? ""} onChange={(e) => set({ date_from: e.target.value || null })} />}
+          {(p) => (
+            <Input
+              {...p}
+              type="date"
+              value={value.date_from ?? ""}
+              onChange={(e) => set({ date_from: e.target.value || null })}
+            />
+          )}
         </Field>
         <Field label="To">
-          {(p) => <Input {...p} type="date" value={value.date_to ?? ""} onChange={(e) => set({ date_to: e.target.value || null })} />}
+          {(p) => (
+            <Input
+              {...p}
+              type="date"
+              value={value.date_to ?? ""}
+              onChange={(e) => set({ date_to: e.target.value || null })}
+            />
+          )}
         </Field>
         <Field label="Place">
           {(p) => (
@@ -72,7 +104,9 @@ export function RulesForm({ eventId, value, onChange }: { eventId: string; value
               {...p}
               value={value.country ? JSON.stringify([value.country, value.city ?? null]) : ""}
               onChange={(e) => {
-                const [country, city] = e.target.value ? (JSON.parse(e.target.value) as [string, string | null]) : [null, null];
+                const [country, city] = e.target.value
+                  ? (JSON.parse(e.target.value) as [string, string | null])
+                  : [null, null];
                 set({ country, city });
               }}
             >
@@ -105,17 +139,23 @@ export function RulesForm({ eventId, value, onChange }: { eventId: string; value
               onChange={(e) => set({ min_quality: e.target.value ? Number(e.target.value) : null })}
             >
               <option value="">Any</option>
-              {[...new Set([0.5, 0.7, 0.85, ...(value.min_quality != null ? [value.min_quality] : [])])].sort().map((q) => (
-                <option key={q} value={q}>
-                  At least {format.percent(q)}
-                </option>
-              ))}
+              {[...new Set([0.5, 0.7, 0.85, ...(value.min_quality != null ? [value.min_quality] : [])])]
+                .sort()
+                .map((q) => (
+                  <option key={q} value={q}>
+                    At least {format.percent(q)}
+                  </option>
+                ))}
             </Select>
           )}
         </Field>
         <Field label="Highlights">
           {(p) => (
-            <Select {...p} value={value.featured ? "yes" : ""} onChange={(e) => set({ featured: e.target.value ? true : null })}>
+            <Select
+              {...p}
+              value={value.featured ? "yes" : ""}
+              onChange={(e) => set({ featured: e.target.value ? true : null })}
+            >
               <option value="">All items</option>
               <option value="yes">Only highlights</option>
             </Select>
@@ -124,7 +164,11 @@ export function RulesForm({ eventId, value, onChange }: { eventId: string; value
       </div>
       <Field
         label="Looks like"
-        hint={semantic ? "Describe the pictures in a few words, for example “boats at sunset”." : "Needs the search model from Settings."}
+        hint={
+          semantic
+            ? "Describe the pictures in a few words, for example “boats at sunset”."
+            : "Needs the search model from Settings."
+        }
       >
         {(p) => (
           <Input

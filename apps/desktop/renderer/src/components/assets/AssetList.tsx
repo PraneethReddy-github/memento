@@ -1,12 +1,21 @@
 import { cx, format, type PhotoGridHandle } from "@memento/ui";
 import { Film, Image as ImageIcon } from "lucide-react";
-import { useCallback, useEffect, useImperativeHandle, useState, type MouseEvent, type Ref, type RefObject } from "react";
+import {
+  useCallback,
+  useEffect,
+  useImperativeHandle,
+  useState,
+  type MouseEvent,
+  type Ref,
+  type RefObject,
+} from "react";
 import type { Asset } from "../../lib/types";
 import { RightClick, type MenuEntry } from "../menu";
 import type { Source } from "./source";
 
 const ROW = 44;
-const COLUMNS = "grid grid-cols-[2.75rem_minmax(10rem,3fr)_minmax(9rem,1.4fr)_7rem_5.5rem_minmax(6rem,1fr)] items-center gap-3 px-5";
+const COLUMNS =
+  "grid grid-cols-[2.75rem_minmax(10rem,3fr)_minmax(9rem,1.4fr)_7rem_5.5rem_minmax(6rem,1fr)] items-center gap-3 px-5";
 
 interface Props {
   source: Source;
@@ -38,6 +47,7 @@ export function AssetList({ source, scroller, handle, selected, focus, onPress, 
 
   useEffect(() => {
     const box = scroller.current;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the scroll position exists only after mounting
     measure();
     box?.addEventListener("scroll", measure, { passive: true });
     window.addEventListener("resize", measure);
@@ -61,7 +71,10 @@ export function AssetList({ source, scroller, handle, selected, focus, onPress, 
   const rows = Array.from({ length: Math.max(0, view.to - view.from + 1) }, (_, i) => view.from + i);
   return (
     <div role="table" aria-label="Media" aria-rowcount={total}>
-      <div role="row" className={cx(COLUMNS, "sticky top-0 z-10 h-8 border-b border-line bg-canvas text-xs font-medium text-ink-3")}>
+      <div
+        role="row"
+        className={cx(COLUMNS, "sticky top-0 z-10 h-8 border-b border-line bg-canvas text-xs font-medium text-ink-3")}
+      >
         <span role="columnheader" />
         <span role="columnheader">Name</span>
         <span role="columnheader">Taken</span>

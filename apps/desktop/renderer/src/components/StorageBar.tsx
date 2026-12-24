@@ -28,8 +28,10 @@ export function StorageBar({ parts, free }: { parts: { label: string; bytes: num
       <dl className="mt-3 grid gap-1.5">
         {parts.map((p, i) => (
           <div key={p.label} className="flex items-center gap-2">
-            <span className={`size-2 rounded-[2px] ${COLORS[i]}`} />
-            <dt className="flex-1 text-ink-2">{p.label}</dt>
+            <dt className="flex flex-1 items-center gap-2 text-ink-2">
+              <span className={`size-2 rounded-[2px] ${COLORS[i]}`} />
+              {p.label}
+            </dt>
             <dd className="tabular-nums">{format.bytes(p.bytes)}</dd>
           </div>
         ))}

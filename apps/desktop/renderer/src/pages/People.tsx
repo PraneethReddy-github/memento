@@ -111,7 +111,8 @@ function Clusters({ event }: { event: MemEvent }) {
     () => {
       const ids = [...selected];
       // The person that is already linked to a participant stays; otherwise the one with the most pictures.
-      const target = people.find((p) => selected.has(p.id) && p.participant_id) ?? people.find((p) => selected.has(p.id));
+      const target =
+        people.find((p) => selected.has(p.id) && p.participant_id) ?? people.find((p) => selected.has(p.id));
       return post("/api/people/merge", { target: target!.id, sources: ids.filter((id) => id !== target!.id) });
     },
     {
@@ -226,7 +227,10 @@ function Clusters({ event }: { event: MemEvent }) {
                     selected.size > 0 || e.ctrlKey || e.metaKey ? toggle() : void navigate(`/people/${p.id}`)
                   }
                 >
-                  <FaceImage id={p.cover_face_id} className={cx("aspect-square w-full rounded-xl transition-transform", on && "scale-[0.93]")} />
+                  <FaceImage
+                    id={p.cover_face_id}
+                    className={cx("aspect-square w-full rounded-xl transition-transform", on && "scale-[0.93]")}
+                  />
                   <span className="mt-1.5 block truncate font-medium">{p.participant_name ?? "Unnamed person"}</span>
                   <span className="block text-ink-3">{format.plural(p.asset_count, "item")}</span>
                 </button>
@@ -323,7 +327,10 @@ function ReviewList({ review, eventId }: { review: Review | undefined; eventId: 
         </Section>
       )}
       {review.items.length > 0 && (
-        <Section title="Uncertain items" hint="Pictures that probably show a participant, but not clearly enough to add them without you.">
+        <Section
+          title="Uncertain items"
+          hint="Pictures that probably show a participant, but not clearly enough to add them without you."
+        >
           <Rows>
             {review.items.map((i) => (
               <div key={i.participant_id} className="flex items-center gap-4 py-2.5">
@@ -335,7 +342,10 @@ function ReviewList({ review, eventId }: { review: Review | undefined; eventId: 
                     {!eventId && ` · ${i.event_name}`}
                   </span>
                 </p>
-                <Link to={`/participants/${i.participant_id}?tab=pending`} className="font-medium text-accent-text hover:underline">
+                <Link
+                  to={`/participants/${i.participant_id}?tab=pending`}
+                  className="font-medium text-accent-text hover:underline"
+                >
                   Check items
                 </Link>
               </div>
@@ -556,9 +566,13 @@ function AddParticipant({ eventId, onClose }: { eventId: string; onClose: () => 
 // -- faces that belong to nobody -----------------------------------------------------------------
 
 function Unassigned({ event }: { event: MemEvent }) {
-  const { faces, total, isPending, hasNextPage, fetchNextPage } = useFaces(`unassigned:${event.id}`, "/api/people/unassigned", {
-    event_id: event.id,
-  });
+  const { faces, total, isPending, hasNextPage, fetchNextPage } = useFaces(
+    `unassigned:${event.id}`,
+    "/api/people/unassigned",
+    {
+      event_id: event.id,
+    },
+  );
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const clear = { onSuccess: () => setSelected(new Set()) };
   const group = useAction(() => post("/api/people/move-faces", { face_ids: [...selected], target: null }), clear);
@@ -578,7 +592,12 @@ function Unassigned({ event }: { event: MemEvent }) {
         </p>
         {selected.size > 0 && (
           <>
-            <Button size="sm" icon={<ShieldOff className="size-3.5" />} busy={ignore.isPending} onClick={() => ignore.mutate()}>
+            <Button
+              size="sm"
+              icon={<ShieldOff className="size-3.5" />}
+              busy={ignore.isPending}
+              onClick={() => ignore.mutate()}
+            >
               Ignore
             </Button>
             <Button size="sm" variant="primary" busy={group.isPending} onClick={() => group.mutate()}>
@@ -587,7 +606,9 @@ function Unassigned({ event }: { event: MemEvent }) {
           </>
         )}
       </div>
-      <Note icon={<Info />}>Select the faces of one person to put them together. Hold Shift to select several in a row.</Note>
+      <Note icon={<Info />}>
+        Select the faces of one person to put them together. Hold Shift to select several in a row.
+      </Note>
       <div className="mt-4">
         <FaceGrid faces={faces} selected={selected} onSelect={setSelected} />
       </div>

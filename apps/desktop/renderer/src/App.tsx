@@ -1,4 +1,4 @@
-import { Button, Note, Spinner, Toasts } from "@memento/ui";
+import { Button, Mark, Note, Spinner, Toasts } from "@memento/ui";
 import { CircleAlert } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Navigate, Route, Routes } from "react-router";
@@ -7,7 +7,7 @@ import { Commands } from "./components/Commands";
 import { DropTarget } from "./components/DropTarget";
 import { CreateEventDialog } from "./components/EventDialog";
 import { ImportDialog } from "./components/ImportDialog";
-import { Mark, Sidebar } from "./components/Sidebar";
+import { Sidebar } from "./components/Sidebar";
 import { useLiveUpdates } from "./lib/live";
 import { useSettings } from "./lib/queries";
 import { useDialogs, usePreferences } from "./lib/store";

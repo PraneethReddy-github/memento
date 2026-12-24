@@ -32,6 +32,13 @@ class RateLimiter:
             self._buckets[(name, key)] = (tokens - cost if allowed else tokens, now)
             return allowed
 
+    def refund(self, name: str, key: str) -> None:
+        """Give one unit back, for limits that should only count failures."""
+        with self._lock:
+            tokens, stamp = self._buckets.get((name, key), (0.0, time.monotonic()))
+            # ``allow`` caps the value at the limit again.
+            self._buckets[(name, key)] = (tokens + 1, stamp)
+
     def check(self, name: str, key: str, limit: int, seconds: float, message: str | None = None) -> None:
         if not self.allow(name, key, limit, seconds):
             raise TooManyRequests(message or "Too many requests. Please wait a moment and try again.")

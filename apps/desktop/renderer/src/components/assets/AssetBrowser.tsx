@@ -256,7 +256,11 @@ export function AssetBrowser({ source, eventId, collection, toolbar, banner, emp
             tabIndex={0}
             onKeyDown={onKeyDown}
             onClick={(e) => e.target === e.currentTarget && only(-1, undefined)}
-            className={cx("h-full overflow-y-auto outline-none", view !== "list" && "pb-10 pl-5 pt-1", view !== "list" && (timeline ? "pr-11 [scrollbar-width:none]" : "pr-5"))}
+            className={cx(
+              "h-full overflow-y-auto outline-none",
+              view !== "list" && "pb-10 pl-5 pt-1",
+              view !== "list" && (timeline ? "pr-11 [scrollbar-width:none]" : "pr-5"),
+            )}
           >
             {source.error ? (
               <div className="p-5">
@@ -365,4 +369,3 @@ function GridSkeleton({ size }: { size: number }) {
     </div>
   );
 }
-

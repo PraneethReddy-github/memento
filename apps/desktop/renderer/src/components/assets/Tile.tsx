@@ -15,7 +15,16 @@ interface Props {
 }
 
 /** One picture in a grid. */
-export const Tile = memo(function Tile({ asset, selected, focused, selecting, cover, onPress, onToggle, onOpen }: Props) {
+export const Tile = memo(function Tile({
+  asset,
+  selected,
+  focused,
+  selecting,
+  cover,
+  onPress,
+  onToggle,
+  onOpen,
+}: Props) {
   if (!asset) return <div className="size-full rounded-[3px] bg-press" />;
   const muted = Boolean(asset.excluded) || (asset.privacy_hold > 0 && !asset.hold_override);
   return (

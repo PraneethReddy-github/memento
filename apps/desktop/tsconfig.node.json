@@ -1,1 +1,5 @@
-{ "extends": "../../tsconfig.base.json", "compilerOptions": { "lib": ["ES2024", "DOM"], "types": ["node"], "jsx": "react-jsx" }, "include": ["electron"] }
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": { "lib": ["ES2024", "DOM"], "types": ["node"], "jsx": "react-jsx" },
+  "include": ["electron"]
+}

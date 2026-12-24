@@ -60,8 +60,8 @@ export function UploadsPage() {
                 )
               }
             >
-              When you allow it, participants can send their own photos and videos from the browser. You decide what becomes
-              part of the library.
+              When you allow it, participants can send their own photos and videos from the browser. You decide what
+              becomes part of the library.
             </Empty>
           ) : all ? (
             <Empty icon={<Upload />} title="Nothing uploaded yet">

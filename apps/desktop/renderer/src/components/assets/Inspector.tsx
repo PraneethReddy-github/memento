@@ -1,5 +1,17 @@
 import { Badge, Button, format, Note, Skeleton } from "@memento/ui";
-import { CircleAlert, CloudOff, EyeOff, FolderOpen, Info, Layers, ShieldAlert, Star, Trash2, UserRound, X } from "lucide-react";
+import {
+  CircleAlert,
+  CloudOff,
+  EyeOff,
+  FolderOpen,
+  Info,
+  Layers,
+  ShieldAlert,
+  Star,
+  Trash2,
+  UserRound,
+  X,
+} from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { post, useAction } from "../../lib/api";
@@ -38,11 +50,21 @@ function Selection({ ids, focused, actions }: { ids: string[]; focused: Asset | 
     <div className="grid gap-4 p-5">
       <div>
         <h2 className="text-[15px] font-semibold">{format.plural(ids.length, "item")} selected</h2>
-        <p className="mt-1 leading-relaxed text-ink-3">Actions apply to all of them. Right-click the selection for more.</p>
+        <p className="mt-1 leading-relaxed text-ink-3">
+          Actions apply to all of them. Right-click the selection for more.
+        </p>
       </div>
       <div className="grid grid-cols-6 gap-1">
         {ids.slice(0, 18).map((id) => (
-          <img key={id} src={`/media/${id}/thumb`} alt="" className="aspect-square size-full rounded-[3px] bg-press object-cover" />
+          <span key={id} className="aspect-square overflow-hidden rounded-[3px] bg-press">
+            <img
+              src={`/media/${id}/thumb`}
+              alt=""
+              // Damaged or unfinished files have no thumbnail. The plain tile stands for them.
+              onError={(e) => (e.currentTarget.hidden = true)}
+              className="size-full object-cover"
+            />
+          </span>
         ))}
       </div>
       {trashed ? (
@@ -108,7 +130,10 @@ export function Details({
     <div className="pb-8">
       {preview && a.status === "ready" && (
         <div className="px-5 pt-5">
-          <div className="grid max-h-56 place-items-center overflow-hidden rounded-md" style={{ backgroundColor: a.color ?? undefined }}>
+          <div
+            className="grid max-h-56 place-items-center overflow-hidden rounded-md"
+            style={{ backgroundColor: a.color ?? undefined }}
+          >
             <img src={`/media/${a.id}/preview`} alt="" className="max-h-56 max-w-full object-contain" />
           </div>
         </div>
@@ -156,10 +181,15 @@ export function Details({
         <Entry name="Camera">{camera}</Entry>
         <Entry name="Lens">{m?.lens}</Entry>
         <Entry name="Exposure">{shot.join("  ")}</Entry>
-        <Entry name="Video">{[m?.video_codec, m?.frame_rate && `${Math.round(m.frame_rate)} fps`].filter(Boolean).join(", ")}</Entry>
+        <Entry name="Video">
+          {[m?.video_codec, m?.frame_rate && `${Math.round(m.frame_rate)} fps`].filter(Boolean).join(", ")}
+        </Entry>
         <Entry name="Quality">
           {a.quality != null && a.kind === "photo" && (
-            <Tip text="Technical estimate from sharpness and exposure. It says nothing about how good the moment is." side="left">
+            <Tip
+              text="Technical estimate from sharpness and exposure. It says nothing about how good the moment is."
+              side="left"
+            >
               <span>
                 {format.percent(a.quality)}
                 {a.blurry && <span className="text-warn"> · looks blurry</span>}
@@ -246,7 +276,13 @@ function People({
   if (!faces.length && !manual.length)
     return (
       <Block title="People">
-        <span className="text-ink-3">{a.face_count === null ? "Not analysed yet" : a.face_count ? format.plural(a.face_count, "face") : "No faces found"}</span>
+        <span className="text-ink-3">
+          {a.face_count === null
+            ? "Not analysed yet"
+            : a.face_count
+              ? format.plural(a.face_count, "face")
+              : "No faces found"}
+        </span>
       </Block>
     );
   return (
@@ -304,7 +340,8 @@ function People({
       </ul>
       {a.kind === "video" && (
         <p className="mt-2 flex gap-1.5 text-xs leading-relaxed text-ink-3">
-          <Info className="mt-0.5 size-3.5 shrink-0" /> Videos are checked at intervals. Brief appearances can be missed.
+          <Info className="mt-0.5 size-3.5 shrink-0" /> Videos are checked at intervals. Brief appearances can be
+          missed.
         </p>
       )}
     </section>
@@ -333,7 +370,9 @@ function CategoryChip({ asset, category: c }: { asset: AssetDetail; category: As
   return (
     <span className="inline-flex h-6 items-center gap-1 rounded bg-press pl-2 pr-0.5 text-xs font-medium">
       {c.name}
-      {c.source === "auto" && c.score != null && <span className="font-normal text-ink-3">{format.percent(c.score)}</span>}
+      {c.source === "auto" && c.score != null && (
+        <span className="font-normal text-ink-3">{format.percent(c.score)}</span>
+      )}
       <button
         type="button"
         aria-label={`Remove category ${c.name}`}

@@ -53,9 +53,11 @@ export function useAssetActions(eventId: string | null, collection?: { id: strin
   const { data: categories = [] } = useCategories();
   const { data: collections = [] } = useCollections(eventId);
   const { data: participants = [] } = useParticipants(eventId);
-  const [dialog, setDialog] = useState<{ kind: "tag" | "date" | "purge" | "collection"; ids: string[]; event: string } | null>(
-    null,
-  );
+  const [dialog, setDialog] = useState<{
+    kind: "tag" | "date" | "purge" | "collection";
+    ids: string[];
+    event: string;
+  } | null>(null);
 
   return useMemo(() => {
     const flag = (ids: string[], changes: Record<string, boolean>, done?: string): void =>
@@ -77,8 +79,10 @@ export function useAssetActions(eventId: string | null, collection?: { id: strin
           approved ? `Accepted ${items(ids.length)} into the library.` : `Declined ${items(ids.length)}.`,
         ),
       trash: (ids) =>
-        void attempt(() => post("/api/assets/trash", { ids }), `Moved ${items(ids.length)} to the trash.`, () =>
-          restore(ids),
+        void attempt(
+          () => post("/api/assets/trash", { ids }),
+          `Moved ${items(ids.length)} to the trash.`,
+          () => restore(ids),
         ),
       restore,
       purge: (ids) => setDialog({ kind: "purge", ids, event: "" }),
@@ -154,7 +158,8 @@ export function useAssetActions(eventId: string | null, collection?: { id: strin
               items: [
                 {
                   label: "Add",
-                  run: () => void attempt(() => post("/api/assets/categories", { ids, category_id: c.id, active: true })),
+                  run: () =>
+                    void attempt(() => post("/api/assets/categories", { ids, category_id: c.id, active: true })),
                 },
                 {
                   label: "Remove",
@@ -184,12 +189,19 @@ export function useAssetActions(eventId: string | null, collection?: { id: strin
             ),
         },
         "-",
-        { label: "Change date…", icon: <CalendarClock />, run: () => setDialog({ kind: "date", ids, event: event ?? "" }) },
+        {
+          label: "Change date…",
+          icon: <CalendarClock />,
+          run: () => setDialog({ kind: "date", ids, event: event ?? "" }),
+        },
         {
           label: "Analyse again",
           icon: <RefreshCw />,
           run: () =>
-            void attempt(() => post("/api/assets/reanalyse", { ids }), `${items(ids.length)} added to the processing queue.`),
+            void attempt(
+              () => post("/api/assets/reanalyse", { ids }),
+              `${items(ids.length)} added to the processing queue.`,
+            ),
         },
         single && {
           label: "Show original file",

@@ -26,7 +26,7 @@ const MEDIA_EXTENSIONS = [
   ...["mp4", "m4v", "3gp", "mov", "mkv", "webm", "avi", "mts", "m2ts", "mpg", "mpeg", "wmv"],
 ];
 
-const devServer = app.isPackaged ? null : (process.env["MEMENTO_DEV_SERVER"] ?? null);
+const devServer = app.isPackaged ? null : (process.env.MEMENTO_DEV_SERVER ?? null);
 const here = import.meta.dirname; // dist/main
 const project = resolve(here, "../../../..");
 const resources = app.isPackaged ? process.resourcesPath : project;
@@ -35,11 +35,11 @@ registerScheme();
 // The shell itself has no reason to use the network; only the map tiles do, when switched on.
 app.commandLine.appendSwitch("disable-background-networking");
 app.commandLine.appendSwitch("disable-component-update");
-if (process.env["MEMENTO_USER_DATA"]) app.setPath("userData", process.env["MEMENTO_USER_DATA"]);
+if (process.env.MEMENTO_USER_DATA) app.setPath("userData", process.env.MEMENTO_USER_DATA);
 
 function backendPaths(): ConstructorParameters<typeof Backend>[0] {
   const windows = process.platform === "win32";
-  const data = process.env["MEMENTO_DATA"] ?? join(app.getPath("userData"), "data");
+  const data = process.env.MEMENTO_DATA ?? join(app.getPath("userData"), "data");
   if (app.isPackaged) {
     const runtime = join(resources, "python");
     return {
@@ -53,12 +53,12 @@ function backendPaths(): ConstructorParameters<typeof Backend>[0] {
   }
   const venv = join(project, "backend", ".venv");
   return {
-    python: process.env["MEMENTO_PYTHON"] ?? (windows ? join(venv, "Scripts", "python.exe") : join(venv, "bin", "python")),
+    python: process.env.MEMENTO_PYTHON ?? (windows ? join(venv, "Scripts", "python.exe") : join(venv, "bin", "python")),
     source: join(project, "backend"),
     portal: join(project, "apps", "portal", "dist"),
     data,
-    models: process.env["MEMENTO_MODELS"] ?? null,
-    ffmpeg: process.env["MEMENTO_FFMPEG_DIR"] ?? null,
+    models: process.env.MEMENTO_MODELS ?? null,
+    ffmpeg: process.env.MEMENTO_FFMPEG_DIR ?? null,
   };
 }
 
@@ -105,8 +105,11 @@ function createWindow(): void {
     icon: icon(),
     backgroundColor: dark ? "#101112" : "#f3f4f5",
     titleBarStyle: process.platform === "darwin" ? "hiddenInset" : "hidden",
-    titleBarOverlay:
-      process.platform === "darwin" || { color: "#00000000", symbolColor: dark ? "#c4c6c9" : "#45484d", height: 40 },
+    titleBarOverlay: process.platform === "darwin" || {
+      color: "#00000000",
+      symbolColor: dark ? "#c4c6c9" : "#45484d",
+      height: 40,
+    },
     webPreferences: {
       preload: join(here, "preload.cjs"),
       contextIsolation: true,
@@ -235,7 +238,10 @@ function registerIpc(): void {
       ...(options.kind === "media"
         ? {
             filters: [
-              { name: "Photos and videos", extensions: [...MEDIA_EXTENSIONS, ...MEDIA_EXTENSIONS.map((e) => e.toUpperCase())] },
+              {
+                name: "Photos and videos",
+                extensions: [...MEDIA_EXTENSIONS, ...MEDIA_EXTENSIONS.map((e) => e.toUpperCase())],
+              },
             ],
           }
         : {}),
@@ -278,7 +284,9 @@ function lockDown(): void {
     });
     contents.on("will-attach-webview", (event) => event.preventDefault());
   });
-  session.defaultSession.setPermissionRequestHandler((_contents, permission, answer) => answer(permission === "fullscreen"));
+  session.defaultSession.setPermissionRequestHandler((_contents, permission, answer) =>
+    answer(permission === "fullscreen"),
+  );
   session.defaultSession.setPermissionCheckHandler((_contents, permission) => permission === "fullscreen");
 }
 

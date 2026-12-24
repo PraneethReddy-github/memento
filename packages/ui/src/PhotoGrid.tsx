@@ -77,7 +77,9 @@ export const PhotoGrid = memo(function PhotoGrid({
     const to = findAt(rows, top + height + OVERSCAN);
     const head = findAt(headers, top - OVERSCAN);
     const headTo = findAt(headers, top + height + OVERSCAN);
-    setView((v) => (v.from === from && v.to === to && v.head === head && v.headTo === headTo ? v : { from, to, head, headTo }));
+    setView((v) =>
+      v.from === from && v.to === to && v.head === head && v.headTo === headTo ? v : { from, to, head, headTo },
+    );
     const row = rows[findAt(rows, top)];
     anchor.current = row && top > 0 ? { index: row.first, offset: top - row.top } : null;
     onGroup?.(headers[findAt(headers, top + 1)] ?? null);
@@ -152,36 +154,31 @@ export const PhotoGrid = memo(function PhotoGrid({
   }, [first, last, onRange]);
 
   return (
-    <div
-      ref={root}
-      role="list"
-      aria-label={label}
-      className="relative w-full [overflow-anchor:none]"
-      style={{ height: layout.height }}
-    >
+    <div ref={root} className="relative w-full [overflow-anchor:none]" style={{ height: layout.height }}>
       {renderHeader &&
         layout.headers.slice(view.head, view.headTo + 1).map((header) => (
           <div
             key={`h${header.first}`}
-            role="presentation"
             className="absolute inset-x-0 flex items-end pb-2"
             style={{ top: header.top, height: headerHeight }}
           >
             {renderHeader(header)}
           </div>
         ))}
-      {rows.map((row) => {
-        let x = 0;
-        return row.widths.map((w, i) => {
-          const style: CSSProperties = { top: row.top, left: x, width: w, height: row.height };
-          x += w + gap;
-          return (
-            <div key={row.first + i} role="listitem" className="absolute" style={style}>
-              {renderItem(row.first + i)}
-            </div>
-          );
-        });
-      })}
+      <div role="list" aria-label={label}>
+        {rows.map((row) => {
+          let x = 0;
+          return row.widths.map((w, i) => {
+            const style: CSSProperties = { top: row.top, left: x, width: w, height: row.height };
+            x += w + gap;
+            return (
+              <div key={row.first + i} role="listitem" className="absolute" style={style}>
+                {renderItem(row.first + i)}
+              </div>
+            );
+          });
+        })}
+      </div>
     </div>
   );
 });

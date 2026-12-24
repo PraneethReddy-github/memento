@@ -1,6 +1,18 @@
 import { Button, Empty, format, Input, Note, Segmented, Select, toast } from "@memento/ui";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronDown, Copy, Filter, ImagePlus, Images, Info, Map as MapIcon, RefreshCw, Search, Trash2, X } from "lucide-react";
+import {
+  ChevronDown,
+  Copy,
+  Filter,
+  ImagePlus,
+  Images,
+  Info,
+  Map as MapIcon,
+  RefreshCw,
+  Search,
+  Trash2,
+  X,
+} from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { AssetBrowser } from "../components/assets/AssetBrowser";
@@ -88,14 +100,14 @@ export function LibraryPage() {
 
   const filter = useMemo<AssetFilter>(() => {
     const out: Record<string, unknown> = {};
-    if (eventId) out["event_id"] = eventId;
+    if (eventId) out.event_id = eventId;
     for (const key of KEYS) {
       const value = params.get(key);
       if (value) out[key] = value;
     }
     const bounds = params.get("bounds")?.split(",").map(Number);
-    if (bounds?.length === 4 && bounds.every(Number.isFinite)) out["bounds"] = bounds;
-    if (query && !byMeaning) out["text"] = query;
+    if (bounds?.length === 4 && bounds.every(Number.isFinite)) out.bounds = bounds;
+    if (query && !byMeaning) out.text = query;
     return out;
   }, [eventId, params, query, byMeaning]);
 
@@ -123,8 +135,16 @@ export function LibraryPage() {
     {
       label: "Type",
       items: [
-        { label: "Photos", checked: filter.kind === "photo", run: () => change({ kind: filter.kind === "photo" ? undefined : "photo" }) },
-        { label: "Videos", checked: filter.kind === "video", run: () => change({ kind: filter.kind === "video" ? undefined : "video" }) },
+        {
+          label: "Photos",
+          checked: filter.kind === "photo",
+          run: () => change({ kind: filter.kind === "photo" ? undefined : "photo" }),
+        },
+        {
+          label: "Videos",
+          checked: filter.kind === "video",
+          run: () => change({ kind: filter.kind === "video" ? undefined : "video" }),
+        },
       ],
     },
     {
@@ -198,7 +218,11 @@ export function LibraryPage() {
                 className="w-64 pl-8"
               />
             </div>
-            <Button variant="ghost" icon={<Copy className="size-4" />} onClick={() => void navigate("/library/similar")}>
+            <Button
+              variant="ghost"
+              icon={<Copy className="size-4" />}
+              onClick={() => void navigate("/library/similar")}
+            >
               Similar photos
             </Button>
             <Button variant="ghost" icon={<MapIcon className="size-4" />} onClick={() => void navigate("/library/map")}>
@@ -217,7 +241,9 @@ export function LibraryPage() {
                 label: v.label,
                 checked: v.value === view,
                 run: () => change({ view: v.value === "library" ? undefined : v.value }),
-                ...(v.count && facets ? { hint: format.count(facets.views[v.count as keyof typeof facets.views]) } : {}),
+                ...(v.count && facets
+                  ? { hint: format.count(facets.views[v.count as keyof typeof facets.views]) }
+                  : {}),
               }))}
             >
               <Button size="sm" variant="ghost" disabled={byMeaning}>
@@ -351,9 +377,7 @@ export function LibraryPage() {
             <Empty
               icon={<Filter />}
               title="No media matches these filters"
-              action={
-                <Button onClick={() => setParams({})}>Clear filters</Button>
-              }
+              action={<Button onClick={() => setParams({})}>Clear filters</Button>}
             />
           ) : view !== "library" ? (
             <Empty icon={<Images />} title={EMPTY_VIEW[view] ?? "Nothing here"} />
@@ -402,7 +426,8 @@ function chipsOf(
   const people = params.get("people");
   if (people) out.push({ label: PEOPLE[people as keyof typeof PEOPLE] ?? people, keys: ["people"] });
   const category = params.get("category_id");
-  if (category) out.push({ label: facets?.categories.find((c) => c.id === category)?.name ?? "Category", keys: ["category_id"] });
+  if (category)
+    out.push({ label: facets?.categories.find((c) => c.id === category)?.name ?? "Category", keys: ["category_id"] });
   const tag = params.get("tag_id");
   if (tag) out.push({ label: `#${facets?.tags.find((t) => t.id === tag)?.name ?? "tag"}`, keys: ["tag_id"] });
   const country = params.get("country");

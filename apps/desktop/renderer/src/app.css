@@ -117,7 +117,9 @@
   border-radius: 10px;
   background: var(--accent);
   color: var(--accent-ink);
-  font: 600 12px/20px "Hanken Grotesk Variable", sans-serif;
+  font:
+    600 12px/20px "Hanken Grotesk Variable",
+    sans-serif;
   text-align: center;
 }
 

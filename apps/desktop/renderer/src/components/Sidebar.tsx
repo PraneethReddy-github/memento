@@ -1,4 +1,4 @@
-import { cx, format } from "@memento/ui";
+import { cx, format, Mark } from "@memento/ui";
 import {
   Activity,
   Check,
@@ -105,7 +105,9 @@ export function Sidebar() {
                   className={({ isActive }) =>
                     cx(
                       "flex h-8 items-center gap-2.5 rounded-md px-2 transition-colors",
-                      isActive ? "bg-press font-semibold text-ink [&_svg]:text-accent-text" : "text-ink-2 hover:bg-hover hover:text-ink",
+                      isActive
+                        ? "bg-press font-semibold text-ink [&_svg]:text-accent-text"
+                        : "text-ink-2 hover:bg-hover hover:text-ink",
                     )
                   }
                 >
@@ -176,9 +178,7 @@ function EventSwitch() {
         <span className="min-w-0 flex-1">
           <span className="block truncate font-semibold leading-tight">{event?.name ?? "All events"}</span>
           <span className="block truncate text-xs leading-tight text-ink-3">
-            {event
-              ? format.plural(event.photos + event.videos, "item")
-              : format.plural(events.length, "event")}
+            {event ? format.plural(event.photos + event.videos, "item") : format.plural(events.length, "event")}
           </span>
         </span>
         <ChevronsUpDown className="size-4 shrink-0 text-ink-3" />
@@ -219,12 +219,3 @@ function SharingStatus() {
 }
 
 /** The mark: two prints that overlap, one shared picture. */
-export function Mark({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" className={className} aria-hidden>
-      <rect x="2" y="6" width="13" height="13" rx="2.5" fill="none" stroke="currentColor" strokeWidth="2" opacity=".55" />
-      <rect x="9" y="3" width="13" height="13" rx="2.5" fill="none" stroke="currentColor" strokeWidth="2" />
-      <rect x="9" y="6" width="6" height="10" fill="currentColor" />
-    </svg>
-  );
-}

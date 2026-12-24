@@ -1,5 +1,29 @@
-import { Badge, Button, Check, Confirm, Dialog, Empty, Field, format, Input, Note, Switch, Textarea, toast } from "@memento/ui";
-import { ArrowLeft, CircleCheck, Images, Info, ListFilter, MoreHorizontal, Share2, SquarePen, Trash2 } from "lucide-react";
+import {
+  Badge,
+  Button,
+  Check,
+  Confirm,
+  Dialog,
+  Empty,
+  Field,
+  format,
+  Input,
+  Note,
+  Switch,
+  Textarea,
+  toast,
+} from "@memento/ui";
+import {
+  ArrowLeft,
+  CircleCheck,
+  Images,
+  Info,
+  ListFilter,
+  MoreHorizontal,
+  Share2,
+  SquarePen,
+  Trash2,
+} from "lucide-react";
 import { useState } from "react";
 import { Navigate, useNavigate, useParams } from "react-router";
 import { AssetBrowser } from "../components/assets/AssetBrowser";
@@ -25,7 +49,11 @@ export function CollectionPage() {
 function Loaded({ collection: c }: { collection: Collection }) {
   const navigate = useNavigate();
   const [tab, tabs] = useTab([
-    { key: "items", label: "Included", badge: <span className="tabular-nums text-ink-3">{format.count(c.approved)}</span> },
+    {
+      key: "items",
+      label: "Included",
+      badge: <span className="tabular-nums text-ink-3">{format.count(c.approved)}</span>,
+    },
     { key: "suggested", label: "Suggested", badge: <TabCount value={c.suggested} /> },
     { key: "rejected", label: "Left out" },
   ]);
@@ -94,7 +122,11 @@ function Loaded({ collection: c }: { collection: Collection }) {
         collection={{ id: c.id, name: c.name }}
         decision={
           state === "approved"
-            ? { accept: "Keep", reject: "Leave out", run: (ids, ok) => (ok ? Promise.resolve() : setItems(c.id, ids, "rejected")) }
+            ? {
+                accept: "Keep",
+                reject: "Leave out",
+                run: (ids, ok) => (ok ? Promise.resolve() : setItems(c.id, ids, "rejected")),
+              }
             : {
                 accept: shared ? "Share" : "Include",
                 reject: "Leave out",
@@ -276,8 +308,8 @@ function ShareDialog({ collection: c, onClose }: { collection: Collection; onClo
         )}
         {visibility !== "private" && !(auto && allowed) && c.suggested > 0 && (
           <Note icon={<Info />}>
-            Only the {format.count(c.approved)} included items are shared. {format.count(c.suggested)} suggestions still wait
-            for you.
+            Only the {format.count(c.approved)} included items are shared. {format.count(c.suggested)} suggestions still
+            wait for you.
           </Note>
         )}
       </div>
@@ -307,7 +339,9 @@ function EditDialog({ collection: c, onClose }: { collection: Collection; onClos
           {(p) => <Input {...p} autoFocus maxLength={120} value={name} onChange={(e) => setName(e.target.value)} />}
         </Field>
         <Field label="Description" hint="Participants see it above the pictures.">
-          {(p) => <Textarea {...p} maxLength={500} value={description} onChange={(e) => setDescription(e.target.value)} />}
+          {(p) => (
+            <Textarea {...p} maxLength={500} value={description} onChange={(e) => setDescription(e.target.value)} />
+          )}
         </Field>
       </div>
     </Dialog>

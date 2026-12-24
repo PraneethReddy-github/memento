@@ -1,4 +1,17 @@
-import { Badge, Button, Confirm, Dialog, Empty, Field, format, Input, Skeleton, Switch, Textarea, toast } from "@memento/ui";
+import {
+  Badge,
+  Button,
+  Confirm,
+  Dialog,
+  Empty,
+  Field,
+  format,
+  Input,
+  Skeleton,
+  Switch,
+  Textarea,
+  toast,
+} from "@memento/ui";
 import { ArrowLeft, Pencil, Plus, Shapes } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
@@ -13,7 +26,9 @@ export function CategoriesPage() {
   const { data } = useCategories();
   const { data: models } = useModels();
   const [editing, setEditing] = useState<Category | "new" | null>(null);
-  const toggle = useAction(({ id, enabled }: { id: string; enabled: boolean }) => patch(`/api/categories/${id}`, { enabled }));
+  const toggle = useAction(({ id, enabled }: { id: string; enabled: boolean }) =>
+    patch(`/api/categories/${id}`, { enabled }),
+  );
   const canCreate = models?.find((m) => m.key === "search")?.installed;
   return (
     <>
@@ -39,8 +54,8 @@ export function CategoriesPage() {
       />
       <PageBody className="max-w-3xl">
         <p className="mb-5 max-w-[68ch] leading-relaxed text-ink-2">
-          Photos and videos can have several categories. They are estimated on this computer and are sometimes wrong. Your own
-          corrections always win: right-click items in the library to add or remove a category.
+          Photos and videos can have several categories. They are estimated on this computer and are sometimes wrong.
+          Your own corrections always win: right-click items in the library to add or remove a category.
         </p>
         {!data ? (
           <Skeleton className="h-64" />
@@ -88,8 +103,11 @@ function CategoryDialog({ category: c, onClose }: { category: Category | null; o
   const [prompts, setPrompts] = useState(c?.prompts.join("\n") ?? "");
   const [threshold, setThreshold] = useState(c?.threshold ?? 0.6);
   const [deleting, setDeleting] = useState(false);
-  const phrases = prompts.split("\n").map((p) => p.trim()).filter(Boolean);
-  const described = c?.source !== "faces" && (!c || !c.builtin);
+  const phrases = prompts
+    .split("\n")
+    .map((p) => p.trim())
+    .filter(Boolean);
+  const described = c?.source !== "faces" && !c?.builtin;
   const save = useAction(
     async () => {
       if (!c) await post("/api/categories", { name, prompts: phrases });
@@ -144,12 +162,18 @@ function CategoryDialog({ category: c, onClose }: { category: Category | null; o
           {(p) => <Input {...p} autoFocus maxLength={60} value={name} onChange={(e) => setName(e.target.value)} />}
         </Field>
         {described && (
-          <Field label="What the pictures show" hint="One short English phrase per line, for example “a photo of a campfire”. Two or three phrases work best.">
+          <Field
+            label="What the pictures show"
+            hint="One short English phrase per line, for example “a photo of a campfire”. Two or three phrases work best."
+          >
             {(p) => <Textarea {...p} rows={4} value={prompts} onChange={(e) => setPrompts(e.target.value)} />}
           </Field>
         )}
         {c?.source === "clip" && (
-          <Field label={`How sure it must be: ${format.percent(threshold)}`} hint="Higher finds fewer items with fewer mistakes.">
+          <Field
+            label={`How sure it must be: ${format.percent(threshold)}`}
+            hint="Higher finds fewer items with fewer mistakes."
+          >
             {(p) => (
               <input
                 {...p}

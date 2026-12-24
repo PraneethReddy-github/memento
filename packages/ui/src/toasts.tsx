@@ -53,7 +53,7 @@ export function Toasts({ className }: { className?: string }) {
       {list.map((t) => (
         <div
           key={t.id}
-          className="flex animate-slide items-start gap-2.5 rounded-lg border border-line bg-raised py-2 pl-3 pr-1.5 text-[13px] leading-5 text-ink shadow-pop"
+          className="flex animate-slide items-start gap-2.5 rounded-lg border border-line bg-raised py-2 pl-3 pr-1.5 text-ui leading-5 text-ink shadow-pop"
         >
           {t.tone === "good" ? (
             <CircleCheck className="mt-0.5 size-4 shrink-0 text-good" aria-hidden />

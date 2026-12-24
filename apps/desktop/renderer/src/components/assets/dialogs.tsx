@@ -40,10 +40,21 @@ export function TagDialog({ ids, onClose }: Props) {
       >
         <Field label="Tag" hint="Tags are only visible to you.">
           {(p) => (
-            <Input {...p} autoFocus maxLength={60} list="known-tags" value={name} onChange={(e) => setName(e.target.value)} />
+            <Input
+              {...p}
+              autoFocus
+              maxLength={60}
+              list="known-tags"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+            />
           )}
         </Field>
-        <datalist id="known-tags">{data?.tags.map((t) => <option key={t.id} value={t.name} />)}</datalist>
+        <datalist id="known-tags">
+          {data?.tags.map((t) => (
+            <option key={t.id} value={t.name} />
+          ))}
+        </datalist>
       </form>
     </Dialog>
   );
@@ -70,7 +81,9 @@ export function DateDialog({ ids, onClose }: Props) {
       }
     >
       <Field label="Date and time">
-        {(p) => <Input {...p} type="datetime-local" step={1} value={value} onChange={(e) => setValue(e.target.value)} />}
+        {(p) => (
+          <Input {...p} type="datetime-local" step={1} value={value} onChange={(e) => setValue(e.target.value)} />
+        )}
       </Field>
     </Dialog>
   );
@@ -92,13 +105,21 @@ export function ConfirmPurge({ ids, onClose }: Props) {
       onConfirm={() => purge.mutate()}
       onClose={onClose}
     >
-      Memento’s copies, previews and face data are erased and cannot be recovered. Files that were only linked stay where
-      they are on your disk.
+      Memento’s copies, previews and face data are erased and cannot be recovered. Files that were only linked stay
+      where they are on your disk.
     </Confirm>
   );
 }
 
-export function NewCollectionDialog({ eventId, ids = [], onClose }: { eventId: string; ids?: string[]; onClose: () => void }) {
+export function NewCollectionDialog({
+  eventId,
+  ids = [],
+  onClose,
+}: {
+  eventId: string;
+  ids?: string[];
+  onClose: () => void;
+}) {
   const [name, setName] = useState("");
   const [visibility, setVisibility] = useState<"private" | "shared">("private");
   const create = useAction(

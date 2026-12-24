@@ -1,9 +1,8 @@
-import { Button, Check, cx, format, Note } from "@memento/ui";
+import { Button, Check, cx, format, Mark, Note } from "@memento/ui";
 import { useQuery } from "@tanstack/react-query";
 import { CircleAlert, CircleCheck, FolderOpen, HardDrive, Info, ShieldCheck } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { ModelPacks } from "../components/ModelPacks";
-import { Mark } from "../components/Sidebar";
 import { get, patch, useAction } from "../lib/api";
 import { useModels, useStatus } from "../lib/queries";
 import { useDialogs } from "../lib/store";
@@ -147,7 +146,9 @@ function Storage({ settings }: { settings: Settings }) {
         <h2 className="font-semibold">Installed parts</h2>
         <ul className="divide-y divide-line rounded-lg border border-line">
           <Part name="Image and video analysis" ok={Boolean(tools.data)} loading={tools.isPending}>
-            {tools.error ? tools.error.message : tools.data && `ONNX Runtime ${tools.data.onnxruntime}, on this processor`}
+            {tools.error
+              ? tools.error.message
+              : tools.data && `ONNX Runtime ${tools.data.onnxruntime}, on this processor`}
           </Part>
           <Part name="Video conversion" ok={Boolean(status?.ffmpeg && status.ffprobe)} loading={!status}>
             {status?.ffmpeg ? `FFmpeg ${status.ffmpeg}` : "FFmpeg is missing. Photos work, videos cannot be processed."}
@@ -220,4 +221,3 @@ function Recognition() {
     </>
   );
 }
-

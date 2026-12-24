@@ -30,7 +30,10 @@ export function OverviewPage() {
             icon={<ImagePlus />}
             title={events.length ? "Add the first photos" : "Start with an event"}
             action={
-              <Button variant="primary" onClick={() => show(events.length ? { kind: "import" } : { kind: "create-event" })}>
+              <Button
+                variant="primary"
+                onClick={() => show(events.length ? { kind: "import" } : { kind: "create-event" })}
+              >
                 {events.length ? "Add photos and videos" : "New event"}
               </Button>
             }
@@ -241,7 +244,9 @@ function Sharing({ data }: { data: Overview }) {
       <>
         <p className="font-medium [overflow-wrap:anywhere]">{hosting.url ?? "Connecting…"}</p>
         <p className="mt-1 text-ink-2">
-          {hosting.traffic.people ? `${format.plural(hosting.traffic.people, "person", "people")} active` : "Nobody online"}
+          {hosting.traffic.people
+            ? `${format.plural(hosting.traffic.people, "person", "people")} active`
+            : "Nobody online"}
           {", "}
           {format.bytes(hosting.traffic.bytes_total)} sent
         </p>

@@ -114,9 +114,19 @@ export function RightClick({ entries, children }: { entries: () => MenuEntry[]; 
   );
 }
 
-const LazyEntries = ({ entries }: { entries: () => MenuEntry[] }) => <Entries entries={entries()} parts={ContextMenu} />;
+const LazyEntries = ({ entries }: { entries: () => MenuEntry[] }) => (
+  <Entries entries={entries()} parts={ContextMenu} />
+);
 
-export function Tip({ text, children, side = "bottom" }: { text: ReactNode; children: ReactNode; side?: "bottom" | "top" | "right" | "left" }) {
+export function Tip({
+  text,
+  children,
+  side = "bottom",
+}: {
+  text: ReactNode;
+  children: ReactNode;
+  side?: "bottom" | "top" | "right" | "left";
+}) {
   return (
     <Tooltip.Root>
       <Tooltip.Trigger asChild>{children}</Tooltip.Trigger>
@@ -162,7 +172,9 @@ export function IconButton({
         onClick={onClick}
         className={cx(
           "grid size-8 shrink-0 place-items-center rounded-md transition-colors disabled:opacity-40 [&_svg]:size-4",
-          active ? "bg-accent-soft text-accent-text" : "text-ink-2 enabled:hover:bg-hover enabled:hover:text-ink enabled:active:bg-press",
+          active
+            ? "bg-accent-soft text-accent-text"
+            : "text-ink-2 enabled:hover:bg-hover enabled:hover:text-ink enabled:active:bg-press",
           className,
         )}
       >

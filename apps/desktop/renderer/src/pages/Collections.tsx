@@ -45,16 +45,16 @@ export function CollectionsPage() {
           <Skeleton className="h-64" />
         ) : data.length === 0 ? (
           <Empty icon={<Layers />} title="No collections yet">
-            Collections bring together landscapes, places or anything else you want to share with everyone. New events start
-            with a few suggestions.
+            Collections bring together landscapes, places or anything else you want to share with everyone. New events
+            start with a few suggestions.
           </Empty>
         ) : (
           <>
             {suggested > 0 && (
               <div className="mb-6">
                 <Note icon={<Info />}>
-                  {format.plural(suggested, "item")} {suggested === 1 ? "is" : "are"} suggested. Look through them before you
-                  share: the recognition does not know whether a picture shows something private.
+                  {format.plural(suggested, "item")} {suggested === 1 ? "is" : "are"} suggested. Look through them
+                  before you share: the recognition does not know whether a picture shows something private.
                 </Note>
               </div>
             )}
@@ -73,7 +73,9 @@ export function CollectionsPage() {
           </>
         )}
       </PageBody>
-      {creating && target && <CreateCollection eventId={target.id} eventName={target.name} onClose={() => setCreating(false)} />}
+      {creating && target && (
+        <CreateCollection eventId={target.id} eventName={target.name} onClose={() => setCreating(false)} />
+      )}
     </>
   );
 }
@@ -107,13 +109,26 @@ function CollectionCard({ collection: c }: { collection: Collection }) {
   );
 }
 
-function CreateCollection({ eventId, eventName, onClose }: { eventId: string; eventName: string; onClose: () => void }) {
+function CreateCollection({
+  eventId,
+  eventName,
+  onClose,
+}: {
+  eventId: string;
+  eventName: string;
+  onClose: () => void;
+}) {
   const [name, setName] = useState("");
   const [kind, setKind] = useState<"manual" | "smart">("smart");
   const [rules, setRules] = useState<Rules>({});
   const navigate = useNavigate();
   const create = useAction(
-    () => post<{ id: string }>(`/api/events/${eventId}/collections`, { name, kind, ...(kind === "smart" ? { rules } : {}) }),
+    () =>
+      post<{ id: string }>(`/api/events/${eventId}/collections`, {
+        name,
+        kind,
+        ...(kind === "smart" ? { rules } : {}),
+      }),
     {
       onSuccess: ({ id }) => {
         onClose();
@@ -147,7 +162,11 @@ function CreateCollection({ eventId, eventName, onClose }: { eventId: string; ev
         </Field>
         <Field
           label="How it is filled"
-          hint={kind === "smart" ? "Items that fit the conditions are suggested. You decide which ones are included." : "You add items in the library."}
+          hint={
+            kind === "smart"
+              ? "Items that fit the conditions are suggested. You decide which ones are included."
+              : "You add items in the library."
+          }
         >
           {() => (
             <Segmented

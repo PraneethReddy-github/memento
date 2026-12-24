@@ -12,6 +12,7 @@ from collections.abc import Awaitable, Callable
 from pathlib import Path
 from typing import TYPE_CHECKING, Annotated, Any, Literal
 
+import segno
 from fastapi import APIRouter, Depends, FastAPI, Header, Query, Request, Response
 from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
@@ -20,6 +21,7 @@ from starlette.responses import HTMLResponse
 from .. import __version__
 from ..db import Row
 from ..services.gallery import SECTIONS
+from ..services.participants import PinRequired
 from ..util import Forbidden, MementoError, NotFound, ensure_space, unlink_quietly
 from .errors import error, install
 from .files import MediaResponse, content_disposition
@@ -30,6 +32,8 @@ if TYPE_CHECKING:
 
 REFERENCE_LIMIT = 25 * 1024 * 1024
 JSON_LIMIT = 4 * 1024 * 1024
+#: Requests allowed per address before anybody is signed in. Guests in one Wi-Fi often share a public address.
+GROUP = 200
 
 CSP = "; ".join(
     [
@@ -52,7 +56,6 @@ SECURITY_HEADERS = {
     "x-content-type-options": "nosniff",
     "referrer-policy": "no-referrer",
     "x-frame-options": "DENY",
-    "cross-origin-opener-policy": "same-origin",
     "cross-origin-resource-policy": "same-origin",
     "permissions-policy": "camera=(self), microphone=(), geolocation=(), payment=(), usb=()",
 }
@@ -103,6 +106,9 @@ class Gate:
         extra = dict(SECURITY_HEADERS)
         if path.startswith("/api/"):
             extra["cache-control"] = "no-store"
+        if https:
+            # Browsers ignore this one on plain connections and complain about it.
+            extra["cross-origin-opener-policy"] = "same-origin"
         if remote:
             extra["strict-transport-security"] = "max-age=86400"
 
@@ -271,7 +277,7 @@ def create_portal_app(core: "App") -> FastAPI:
 
     @routes.post("/invitation", dependencies=[Depends(same_origin)])
     def open_invitation(body: InvitationBody, request: Request) -> dict[str, Any]:
-        limits.check("invitation", request.state.client, 20, 60)
+        limits.check("invitation", request.state.client, GROUP, 60)
         invitation = core.participants.find_invitation(body.token)
         if invitation["kind"] == "device":
             person = core.participants.get(invitation["participant_id"])
@@ -303,21 +309,34 @@ def create_portal_app(core: "App") -> FastAPI:
 
     @routes.get("/invitation/cover")
     def invitation_cover(request: Request, x_invitation: Annotated[str, Header(max_length=120)]) -> Response:
-        limits.check("invitation", request.state.client, 20, 60)
+        limits.check("invitation", request.state.client, GROUP, 60)
         return cover_response(core.participants.find_invitation(x_invitation)["event_id"])
 
     @routes.post("/join", dependencies=[Depends(same_origin)])
     def join(body: JoinBody, request: Request, response: Response) -> dict[str, Any]:
         client = request.state.client
-        limits.check("join", client, 10, 300, "Too many attempts. Wait a few minutes and try again.")
-        if body.pin:
+        limits.check("join", client, GROUP, 300, "Too many attempts. Wait a few minutes and try again.")
+        guesses = [("pin", client), ("pin-invitation", body.token[:16])] if body.pin else []
+        if guesses:
             # Slows down PIN guessing per address and, against distributed attempts, per invitation.
-            message = "Too many PIN attempts. Try again in a few minutes."
-            limits.check("pin", client, 6, 900, message)
-            limits.check("pin-invitation", body.token[:16], 40, 3600, message)
-        person, token, csrf = core.participants.join(
-            body.token, body.name, body.pin, body.notice_sha256 or "", request.headers.get("user-agent", "")
-        )
+            message = "Too many wrong PINs. Try again in a few minutes."
+            limits.check(*guesses[0], 6, 900, message)
+            limits.check(*guesses[1], 40, 3600, message)
+        try:
+            person, token, csrf = core.participants.join(
+                body.token,
+                body.name,
+                body.pin,
+                body.notice_sha256 or "",
+                request.headers.get("user-agent", ""),
+            )
+        except PinRequired:
+            guesses = []
+            raise
+        finally:
+            # Only wrong PINs count, so that a group behind one address can join together.
+            for guess in guesses:
+                limits.refund(*guess)
         response.set_cookie(
             cookie_name(request),
             token,
@@ -424,10 +443,18 @@ def create_portal_app(core: "App") -> FastAPI:
         return {"ok": True}
 
     @routes.post("/device-link")
-    def device_link(person: Active) -> dict[str, Any]:
+    def device_link(person: Active, request: Request) -> dict[str, Any]:
         limits.check("device", person["id"], 6, 900)
         invitation = core.participants.device_link(person["id"])
-        return {"token": invitation["token"], "expires_at": invitation["expires_at"]}
+        origin = ("https://" if request.state.https else "http://") + request.headers.get("host", "")
+        url = f"{origin}/join#{invitation['token']}"
+        return {
+            "url": url,
+            "expires_at": invitation["expires_at"],
+            "qr": segno.make(url, error="m", micro=False).svg_data_uri(
+                scale=8, border=3, dark="#111", light="#fff"
+            ),
+        }
 
     @routes.post("/sign-out")
     def sign_out(person: Person, request: Request, response: Response) -> dict[str, bool]:

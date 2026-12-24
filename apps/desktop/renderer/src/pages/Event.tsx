@@ -1,6 +1,32 @@
-import { Badge, Button, Check, Confirm, Dialog, Field, format, Input, Note, Segmented, Skeleton, Switch, Textarea, toast } from "@memento/ui";
+import {
+  Badge,
+  Button,
+  Check,
+  Confirm,
+  Dialog,
+  Field,
+  format,
+  Input,
+  Note,
+  Segmented,
+  Skeleton,
+  Switch,
+  Textarea,
+  toast,
+} from "@memento/ui";
 import { useQuery } from "@tanstack/react-query";
-import { Archive, ArchiveRestore, Eye, FolderSync, Info, MoreHorizontal, ScanFace, ShieldAlert, Trash2, Upload } from "lucide-react";
+import {
+  Archive,
+  ArchiveRestore,
+  Eye,
+  FolderSync,
+  Info,
+  MoreHorizontal,
+  ScanFace,
+  ShieldAlert,
+  Trash2,
+  Upload,
+} from "lucide-react";
 import { useState } from "react";
 import { Navigate, useNavigate, useParams } from "react-router";
 import { datesValid, EventForm, eventBody, fieldsOf } from "../components/EventDialog";
@@ -56,7 +82,11 @@ export function EventPage() {
         }
         actions={
           <>
-            <Button icon={<Upload className="size-4" />} disabled={archived} onClick={() => show({ kind: "import", eventId: event.id })}>
+            <Button
+              icon={<Upload className="size-4" />}
+              disabled={archived}
+              onClick={() => show({ kind: "import", eventId: event.id })}
+            >
               Add photos
             </Button>
             <Menu
@@ -85,7 +115,14 @@ export function EventPage() {
       <PageBody key={event.id + tab} className="max-w-3xl">
         {archived && tab !== "files" && (
           <div className="mb-6">
-            <Note icon={<Archive />} action={<Button size="sm" onClick={() => archive.mutate(false)}>Reopen</Button>}>
+            <Note
+              icon={<Archive />}
+              action={
+                <Button size="sm" onClick={() => archive.mutate(false)}>
+                  Reopen
+                </Button>
+              }
+            >
               This event is archived. Its media stays in your library, but nobody can open a gallery.
             </Note>
           </div>
@@ -118,7 +155,9 @@ function Details({ event }: { event: MemEvent }) {
     onSuccess: () => toast.good("Event saved."),
   });
   const cover = useAction((id: string | null) => patch(`/api/events/${event.id}`, { cover_asset_id: id }));
-  const suggestions = [...new Set([...(event.cover_asset_id ? [event.cover_asset_id] : []), ...(details?.cover_suggestions ?? [])])];
+  const suggestions = [
+    ...new Set([...(event.cover_asset_id ? [event.cover_asset_id] : []), ...(details?.cover_suggestions ?? [])]),
+  ];
   return (
     <>
       <Section title="About">
@@ -202,7 +241,11 @@ function Privacy({ event }: { event: MemEvent }) {
                 value={p.link_policy}
                 onChange={(link_policy) => set({ link_policy })}
                 options={[
-                  { value: "host", label: "I confirm every match", hint: "You compare the faces before anything appears in a gallery. Recommended." },
+                  {
+                    value: "host",
+                    label: "I confirm every match",
+                    hint: "You compare the faces before anything appears in a gallery. Recommended.",
+                  },
                   {
                     value: "invited",
                     label: "Personal invitations are matched automatically",
@@ -215,7 +258,11 @@ function Privacy({ event }: { event: MemEvent }) {
                 value={p.media_policy}
                 onChange={(media_policy) => set({ media_policy })}
                 options={[
-                  { value: "auto", label: "Appear in the gallery when the match is strong", hint: "Uncertain ones wait for you." },
+                  {
+                    value: "auto",
+                    label: "Appear in the gallery when the match is strong",
+                    hint: "Uncertain ones wait for you.",
+                  },
                   { value: "review", label: "Always wait for my approval", hint: "Nothing is added without you." },
                 ]}
               />
@@ -239,7 +286,11 @@ function Privacy({ event }: { event: MemEvent }) {
             checked={p.auto_publish}
             onChange={(auto_publish) => set({ auto_publish })}
           />
-          <Switch label="Participants may download" checked={p.downloads} onChange={(downloads) => set({ downloads })} />
+          <Switch
+            label="Participants may download"
+            checked={p.downloads}
+            onChange={(downloads) => set({ downloads })}
+          />
           <Switch
             label="Offer the original files"
             hint="Without it, participants get smaller versions that look the same on a phone."
@@ -346,7 +397,10 @@ function Privacy({ event }: { event: MemEvent }) {
           busy={change.isPending}
           onClose={() => setAsking(false)}
           onConfirm={() =>
-            change.mutate({ policy: { face_matching: true }, acknowledged: true }, { onSuccess: () => setAsking(false) })
+            change.mutate(
+              { policy: { face_matching: true }, acknowledged: true },
+              { onSuccess: () => setAsking(false) },
+            )
           }
         />
       )}
@@ -359,8 +413,8 @@ function Privacy({ event }: { event: MemEvent }) {
           onClose={() => setStopping(false)}
           onConfirm={() => change.mutate({ policy: { face_matching: false } }, { onSuccess: () => setStopping(false) })}
         >
-          All face profiles, groups, matches and reference photos of this event are deleted. Participants keep the
-          items they already received, but no new ones are found for them.
+          All face profiles, groups, matches and reference photos of this event are deleted. Participants keep the items
+          they already received, but no new ones are found for them.
         </Confirm>
       )}
       {erasing && (
@@ -396,7 +450,13 @@ function EnableMatching({ busy, onClose, onConfirm }: { busy: boolean; onClose: 
       footer={
         <>
           <Button onClick={onClose}>Cancel</Button>
-          <Button variant="primary" icon={<ScanFace className="size-4" />} disabled={!informed} busy={busy} onClick={onConfirm}>
+          <Button
+            variant="primary"
+            icon={<ScanFace className="size-4" />}
+            disabled={!informed}
+            busy={busy}
+            onClick={onConfirm}
+          >
             Turn on
           </Button>
         </>
@@ -404,12 +464,12 @@ function EnableMatching({ busy, onClose, onConfirm }: { busy: boolean; onClose: 
     >
       <div className="grid gap-4 leading-relaxed text-ink-2">
         <p>
-          Memento will calculate a numeric profile of every face in this event, also of people who never use the app. The
-          profiles stay encrypted on this computer and are deleted after the time you set.
+          Memento will calculate a numeric profile of every face in this event, also of people who never use the app.
+          The profiles stay encrypted on this computer and are deleted after the time you set.
         </p>
         <p>
-          Participants are asked for consent before their own face is used, and can refuse or withdraw. For everybody else
-          you are responsible: in many countries this needs a legal basis such as their explicit consent.
+          Participants are asked for consent before their own face is used, and can refuse or withdraw. For everybody
+          else you are responsible: in many countries this needs a legal basis such as their explicit consent.
         </p>
         <Check checked={informed} onChange={setInformed}>
           <span className="text-ink">
@@ -464,12 +524,14 @@ const PRESETS = {
 const PRESET_TEXT: Record<keyof typeof PRESETS, string> = {
   strict: "Misses more photos. In our tests, about 1 in 50,000 comparisons of strangers was wrongly rated as strong.",
   balanced: "Recommended. In our tests, about 1 in 11,000 comparisons of strangers was wrongly rated as strong.",
-  broad: "Finds more, but about 1 in 4,000 comparisons of strangers was wrongly rated as strong. Relatives can be confused.",
+  broad:
+    "Finds more, but about 1 in 4,000 comparisons of strangers was wrongly rated as strong. Relatives can be confused.",
 };
 
 function Thresholds({ policy, onSave }: { policy: Policy; onSave: (values: Partial<Policy>) => void }) {
   const preset = (Object.keys(PRESETS) as (keyof typeof PRESETS)[]).find(
-    (k) => PRESETS[k].match_threshold === policy.match_threshold && PRESETS[k].review_threshold === policy.review_threshold,
+    (k) =>
+      PRESETS[k].match_threshold === policy.match_threshold && PRESETS[k].review_threshold === policy.review_threshold,
   );
   return (
     <Field label="How sure a match must be" hint={preset ? PRESET_TEXT[preset] : `Custom: ${policy.match_threshold}`}>
@@ -551,7 +613,10 @@ function Notice({ event, onSave }: { event: MemEvent; onSave: (values: Partial<P
         <Field label="Message">
           {(p) => <Textarea {...p} maxLength={2000} value={text} onChange={(e) => setText(e.target.value)} />}
         </Field>
-        <Field label="How to reach you" hint="For questions about photos or data, for example a phone number or an email address.">
+        <Field
+          label="How to reach you"
+          hint="For questions about photos or data, for example a phone number or an email address."
+        >
           {(p) => <Input {...p} maxLength={200} value={contact} onChange={(e) => setContact(e.target.value)} />}
         </Field>
         <div className="flex justify-end">
@@ -591,7 +656,9 @@ function Files({ event }: { event: MemEvent }) {
           ]}
         />
         {details.storage.referenced > 0 && (
-          <p className="mt-2 text-ink-3">{format.bytes(details.storage.referenced)} are linked and stay in their own folders.</p>
+          <p className="mt-2 text-ink-3">
+            {format.bytes(details.storage.referenced)} are linked and stay in their own folders.
+          </p>
         )}
       </Section>
       <Section
@@ -674,8 +741,8 @@ function DeleteEvent({ event, onClose }: { event: MemEvent; onClose: () => void 
           good. This cannot be undone.
         </Note>
         <p className="flex gap-2 leading-relaxed text-ink-2">
-          <Info className="mt-0.5 size-4 shrink-0" /> Files that were left in place are not touched. Export the originals first
-          if you do not have them elsewhere.
+          <Info className="mt-0.5 size-4 shrink-0" /> Files that were left in place are not touched. Export the
+          originals first if you do not have them elsewhere.
         </p>
         <Field label={`Type ${event.name} to confirm`}>
           {(p) => <Input {...p} autoFocus autoComplete="off" value={name} onChange={(e) => setName(e.target.value)} />}

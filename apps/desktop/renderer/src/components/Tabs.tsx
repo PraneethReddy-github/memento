@@ -15,7 +15,11 @@ export function useTab(tabs: readonly Tab[]): [string, ReactNode] {
   const current = tabs.find((t) => t.key === wanted)?.key ?? tabs[0]!.key;
   return [
     current,
-    <nav key="tabs" aria-label="Sections" className="flex h-11 shrink-0 items-stretch gap-1 overflow-x-auto border-b border-line px-3">
+    <nav
+      key="tabs"
+      aria-label="Sections"
+      className="flex h-11 shrink-0 items-stretch gap-1 overflow-x-auto border-b border-line px-3"
+    >
       {tabs.map((t) => (
         <button
           key={t.key}
@@ -37,5 +41,7 @@ export function useTab(tabs: readonly Tab[]): [string, ReactNode] {
 
 export const TabCount = ({ value }: { value: number }) =>
   value > 0 ? (
-    <span className="rounded bg-accent-soft px-1.5 text-xs font-semibold leading-5 tabular-nums text-accent-text">{value}</span>
+    <span className="rounded bg-accent-soft px-1.5 text-xs font-semibold leading-5 tabular-nums text-accent-text">
+      {value}
+    </span>
   ) : null;

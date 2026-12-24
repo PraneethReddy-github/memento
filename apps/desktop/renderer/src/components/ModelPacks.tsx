@@ -28,7 +28,12 @@ export function ModelPacks({ licences = false }: { licences?: boolean }) {
       </Rows>
       {missing.length > 0 && (
         <div className="flex flex-wrap gap-2">
-          <Button variant="primary" icon={<Download className="size-4" />} busy={all.isPending} onClick={() => all.mutate()}>
+          <Button
+            variant="primary"
+            icon={<Download className="size-4" />}
+            busy={all.isPending}
+            onClick={() => all.mutate()}
+          >
             Download all ({format.bytes(missing.reduce((sum, p) => sum + p.size, 0))})
           </Button>
           <Button

@@ -22,8 +22,8 @@ const VARIANTS: Record<Variant, string> = {
 };
 
 const SIZES: Record<Size, string> = {
-  sm: "h-7 px-2.5 text-[13px] gap-1.5 rounded-md",
-  md: "h-8 px-3 text-[13px] gap-1.5 rounded-md",
+  sm: "h-7 px-2.5 text-ui gap-1.5 rounded-md",
+  md: "h-8 px-3 text-ui gap-1.5 rounded-md",
   lg: "min-h-12 px-5 text-base gap-2 rounded-xl",
 };
 
@@ -77,20 +77,26 @@ const field = (className = "", ...defaults: string[]): string =>
   cx(FIELD, !/(^|\s)w-/.test(className) && "w-full", !/(^|\s)h-/.test(className) && defaults.join(" "), className);
 
 export function Input({ className, ...rest }: InputHTMLAttributes<HTMLInputElement> & { ref?: Ref<HTMLInputElement> }) {
-  return <input className={field(className, "h-8", "text-[13px]")} {...rest} />;
+  return <input className={field(className, "h-8", "text-ui")} {...rest} />;
 }
 
 export function Textarea({ className, ...rest }: TextareaHTMLAttributes<HTMLTextAreaElement>) {
-  return <textarea className={field(className, "min-h-20", "py-1.5", "text-[13px]", "leading-relaxed")} {...rest} />;
+  return <textarea className={field(className, "min-h-20", "py-1.5", "text-ui", "leading-relaxed")} {...rest} />;
 }
 
 export function Select({ className, children, ...rest }: SelectHTMLAttributes<HTMLSelectElement>) {
   return (
     <span className={cx("relative inline-flex min-w-0", /(^|\s)w-/.test(className ?? "") ? "w-fit" : "w-full")}>
-      <select className={cx(field(className, "h-8", "text-[13px]"), "appearance-none truncate !pr-7 leading-none")} {...rest}>
+      <select
+        className={cx(field(className, "h-8", "text-ui"), "appearance-none truncate !pr-7 leading-none")}
+        {...rest}
+      >
         {children}
       </select>
-      <ChevronDown aria-hidden className="pointer-events-none absolute right-2 top-1/2 size-3.5 -translate-y-1/2 text-ink-3" />
+      <ChevronDown
+        aria-hidden
+        className="pointer-events-none absolute right-2 top-1/2 size-3.5 -translate-y-1/2 text-ink-3"
+      />
     </span>
   );
 }
@@ -111,7 +117,7 @@ export function Field({
   const note = error || hint;
   return (
     <div className="grid content-start gap-1.5">
-      <label htmlFor={id} className="text-[13px] font-medium text-ink">
+      <label htmlFor={id} className="text-ui font-medium text-ink">
         {label}
       </label>
       {children({
@@ -120,7 +126,7 @@ export function Field({
         ...(error ? { "aria-invalid": true } : {}),
       })}
       {note && (
-        <p id={`${id}-note`} className={cx("text-xs leading-relaxed", error ? "text-bad" : "text-ink-3")}>
+        <p id={`${id}-note`} className={cx("text-note leading-relaxed", error ? "text-bad" : "text-ink-3")}>
           {note}
         </p>
       )}
@@ -148,11 +154,11 @@ export function Switch({
   return (
     <div className={cx("flex items-start justify-between gap-6", disabled && "opacity-50")}>
       <div className="min-w-0">
-        <label htmlFor={id} className={hideLabel ? "sr-only" : "text-[13px] font-medium"}>
+        <label htmlFor={id} className={hideLabel ? "sr-only" : "text-ui font-medium"}>
           {label}
         </label>
         {hint && (
-          <p id={`${id}-hint`} className="mt-0.5 max-w-[68ch] text-xs leading-relaxed text-ink-3">
+          <p id={`${id}-hint`} className="mt-0.5 max-w-[68ch] text-note leading-relaxed text-ink-3">
             {hint}
           </p>
         )}
@@ -186,7 +192,7 @@ export function Check({
   disabled?: boolean;
 }) {
   return (
-    <label className={cx("flex items-start gap-2.5 text-[13px] leading-relaxed", disabled && "opacity-50")}>
+    <label className={cx("flex items-start gap-2.5 text-ui leading-relaxed", disabled && "opacity-50")}>
       <input
         type="checkbox"
         checked={checked}
@@ -222,7 +228,7 @@ export function Segmented<T extends string>({
           title={option.title}
           className={cx(
             "relative inline-flex select-none items-center justify-center gap-1.5 rounded-[5px] font-medium transition-colors has-focus-visible:outline-2 has-focus-visible:outline-accent",
-            size === "sm" ? "h-6 px-2 text-xs" : size === "md" ? "h-7 px-2.5 text-[13px]" : "h-10 px-4 text-[15px]",
+            size === "sm" ? "h-6 px-2 text-xs" : size === "md" ? "h-7 px-2.5 text-ui" : "h-10 px-4 text-[15px]",
             value === option.value ? "bg-raised text-ink shadow-sm" : "text-ink-2 hover:text-ink",
           )}
         >
@@ -267,7 +273,11 @@ export function Progress({
       className={cx("overflow-hidden rounded-full", track, className)}
     >
       <div
-        className={cx("h-full origin-left rounded-full transition-transform duration-300", color, share == null && "animate-breathe")}
+        className={cx(
+          "h-full origin-left rounded-full transition-transform duration-300",
+          color,
+          share == null && "animate-breathe",
+        )}
         style={{ transform: `scaleX(${share ?? 1})` }}
       />
     </div>
@@ -293,7 +303,7 @@ export function Empty({
     <div className="mx-auto flex max-w-[46ch] flex-col items-center px-6 py-16 text-center">
       {icon && <div className="mb-4 text-ink-3 [&_svg]:size-7 [&_svg]:stroke-[1.5]">{icon}</div>}
       <h2 className="text-[15px] font-semibold">{title}</h2>
-      {children && <div className="mt-1.5 text-[13px] leading-relaxed text-ink-2">{children}</div>}
+      {children && <div className="mt-1.5 text-ui leading-relaxed text-ink-2">{children}</div>}
       {action && <div className="mt-5 flex flex-wrap justify-center gap-2">{action}</div>}
     </div>
   );
@@ -332,12 +342,24 @@ export function Note({
   children: ReactNode;
   action?: ReactNode;
 }) {
-  const ink = { neutral: "text-ink-2", accent: "text-accent-text", good: "text-good", warn: "text-warn", bad: "text-bad" };
-  const fill = { neutral: "bg-hover", accent: "bg-accent-soft", good: "bg-good-soft", warn: "bg-warn-soft", bad: "bg-bad-soft" };
+  const ink = {
+    neutral: "text-ink-2",
+    accent: "text-accent-text",
+    good: "text-good",
+    warn: "text-warn",
+    bad: "text-bad",
+  };
+  const fill = {
+    neutral: "bg-hover",
+    accent: "bg-accent-soft",
+    good: "bg-good-soft",
+    warn: "bg-warn-soft",
+    bad: "bg-bad-soft",
+  };
   return (
     <div
       role={tone === "bad" ? "alert" : undefined}
-      className={cx("flex items-start gap-2.5 rounded-lg px-3 py-2.5 text-[13px] leading-relaxed", fill[tone])}
+      className={cx("flex items-start gap-2.5 rounded-lg px-3 py-2.5 text-ui leading-relaxed", fill[tone])}
     >
       {icon && <span className={cx("mt-0.5 shrink-0 [&_svg]:size-4", ink[tone])}>{icon}</span>}
       <div className="min-w-0 flex-1 text-ink">{children}</div>

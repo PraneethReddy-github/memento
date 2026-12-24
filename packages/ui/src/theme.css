@@ -157,6 +157,12 @@
   }
 }
 
+/* Interface text. The participant portal raises both, because it is read on phones. */
+@theme {
+  --text-ui: 13px;
+  --text-note: 12px;
+}
+
 @theme inline {
   --color-canvas: var(--canvas);
   --color-panel: var(--panel);

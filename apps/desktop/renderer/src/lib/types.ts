@@ -263,7 +263,13 @@ export interface ParticipantDetail extends Participant {
     asset_count: number;
     face_count: number;
   }[];
-  consents: { purpose: string; granted: Flag; notice_version: string; created_at: number; withdrawn_at: number | null }[];
+  consents: {
+    purpose: string;
+    granted: Flag;
+    notice_version: string;
+    created_at: number;
+    withdrawn_at: number | null;
+  }[];
   references: { id: string; source: string; quality: number; created_at: number; has_image: Flag }[];
   sessions: { id: string; user_agent: string; created_at: number; last_seen_at: number }[];
 }
@@ -492,8 +498,22 @@ export interface ModelPack {
   purpose: string;
   size: number;
   installed: boolean;
-  files: { name: string; title: string; size: number; license: string; source: string; installed: boolean; damaged: boolean }[];
-  job: { id: number; state: Job["state"]; progress: number | null; error: string | null; message: string | null } | null;
+  files: {
+    name: string;
+    title: string;
+    size: number;
+    license: string;
+    source: string;
+    installed: boolean;
+    damaged: boolean;
+  }[];
+  job: {
+    id: number;
+    state: Job["state"];
+    progress: number | null;
+    error: string | null;
+    message: string | null;
+  } | null;
 }
 
 export interface AuditEntry {
@@ -545,5 +565,8 @@ export interface Facets {
   categories: { id: string; name: string; count: number }[];
   places: { country: string; city: string | null; count: number }[];
   tags: { id: string; name: string; count: number }[];
-  views: Record<"library" | "pending" | "contributions" | "problems" | "excluded" | "featured" | "blurry" | "trash", number>;
+  views: Record<
+    "library" | "pending" | "contributions" | "problems" | "excluded" | "featured" | "blurry" | "trash",
+    number
+  >;
 }

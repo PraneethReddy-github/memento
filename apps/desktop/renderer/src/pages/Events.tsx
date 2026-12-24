@@ -61,7 +61,11 @@ export function EventsPage() {
 function EventRow({ event: e }: { event: MemEvent }) {
   const set = usePreferences((s) => s.set);
   return (
-    <Link to={`/events/${e.id}`} onClick={() => set({ eventId: e.id })} className="group flex items-center gap-5 py-3.5">
+    <Link
+      to={`/events/${e.id}`}
+      onClick={() => set({ eventId: e.id })}
+      className="group flex items-center gap-5 py-3.5"
+    >
       <span className="grid aspect-[3/2] w-36 shrink-0 place-items-center overflow-hidden rounded-md bg-press text-ink-3">
         {e.cover_asset_id ? (
           <img src={`/media/${e.cover_asset_id}/thumb`} alt="" className="size-full object-cover" />

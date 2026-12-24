@@ -41,7 +41,9 @@ export function useList(key: string, assets: Asset[] | undefined, loading: boole
   const shapes = useMemo<Shapes>(
     () => ({
       groups: assets?.length ? [{ day: null, count: assets.length }] : [],
-      ratios: (assets ?? []).map((a) => (a.width && a.height ? Math.min(400, Math.max(40, (a.width * 100) / a.height)) : 100)),
+      ratios: (assets ?? []).map((a) =>
+        a.width && a.height ? Math.min(400, Math.max(40, (a.width * 100) / a.height)) : 100,
+      ),
     }),
     [assets],
   );

@@ -1,6 +1,16 @@
 import { Badge, Button, Confirm, Dialog, Empty, format, Note, Segmented, toast } from "@memento/ui";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, EyeOff, Images, Link2, MoreHorizontal, ShieldAlert, ShieldCheck, Unlink, UserRound } from "lucide-react";
+import {
+  ArrowLeft,
+  EyeOff,
+  Images,
+  Link2,
+  MoreHorizontal,
+  ShieldAlert,
+  ShieldCheck,
+  Unlink,
+  UserRound,
+} from "lucide-react";
 import { useState } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router";
 import { AssetBrowser } from "../components/assets/AssetBrowser";
@@ -22,7 +32,10 @@ const TABS = [
 export function PersonPage() {
   const { id = "" } = useParams();
   const navigate = useNavigate();
-  const { data: person, error } = useQuery({ queryKey: ["people", "one", id], queryFn: () => get<Person>(`/api/people/${id}`) });
+  const { data: person, error } = useQuery({
+    queryKey: ["people", "one", id],
+    queryFn: () => get<Person>(`/api/people/${id}`),
+  });
   const { data: events } = useEvents();
   const { data: participants = [] } = useParticipants(person?.event_id ?? null);
   const [tab, tabs] = useTab(TABS);
@@ -89,8 +102,16 @@ export function PersonPage() {
                   icon: <Unlink />,
                   run: () => link.mutate({ participant: linked, decision: "unlink" }),
                 },
-                person.state === "anonymous" && { label: "Hide from the list", icon: <EyeOff />, run: () => state.mutate("hidden") },
-                person.state === "hidden" && { label: "Show in the list", icon: <Images />, run: () => state.mutate("anonymous") },
+                person.state === "anonymous" && {
+                  label: "Hide from the list",
+                  icon: <EyeOff />,
+                  run: () => state.mutate("hidden"),
+                },
+                person.state === "hidden" && {
+                  label: "Show in the list",
+                  icon: <Images />,
+                  run: () => state.mutate("anonymous"),
+                },
                 person.state === "opted_out"
                   ? { label: "Undo the opt-out", icon: <ShieldCheck />, run: () => state.mutate("anonymous") }
                   : { label: "Opted out…", icon: <ShieldAlert />, danger: true, run: () => setOptingOut(true) },
@@ -126,8 +147,8 @@ export function PersonPage() {
           onClose={() => setOptingOut(false)}
           onConfirm={() => state.mutate("opted_out")}
         >
-          Every item that shows this person is held back from all participants{linked && ", and the match is removed"}. New
-          items are held back too, as far as the face is recognised. You can share single items anyway.
+          Every item that shows this person is held back from all participants{linked && ", and the match is removed"}.
+          New items are held back too, as far as the face is recognised. You can share single items anyway.
         </Confirm>
       )}
       {chosen && (
@@ -167,7 +188,10 @@ function Faces({ person }: { person: Person }) {
     () => post("/api/people/ignore-faces", { face_ids: ids }),
     done(`${format.plural(ids.length, "face")} will be ignored.`),
   );
-  const cover = useAction(() => post(url(`/api/people/${person.id}/cover`, { face_id: ids[0]! })), done("Picture changed."));
+  const cover = useAction(
+    () => post(url(`/api/people/${person.id}/cover`, { face_id: ids[0]! })),
+    done("Picture changed."),
+  );
   return (
     <PageBody className="max-w-6xl">
       <div className="mb-4 flex min-h-8 flex-wrap items-center gap-2">
@@ -196,7 +220,13 @@ function Faces({ person }: { person: Person }) {
             <Button size="sm" onClick={() => setMoving(true)}>
               Move to…
             </Button>
-            <Button size="sm" variant="primary" disabled={ids.length === total} busy={move.isPending} onClick={() => move.mutate(null)}>
+            <Button
+              size="sm"
+              variant="primary"
+              disabled={ids.length === total}
+              busy={move.isPending}
+              onClick={() => move.mutate(null)}
+            >
               Split off as a new person
             </Button>
           </>
@@ -204,19 +234,21 @@ function Faces({ person }: { person: Person }) {
       </div>
       {ids.length === 0 && order === "doubtful" && total > 1 && (
         <div className="mb-4">
-          <Note>If someone else slipped in, they are most likely at the top. Select those faces to split them off.</Note>
+          <Note>
+            If someone else slipped in, they are most likely at the top. Select those faces to split them off.
+          </Note>
         </div>
       )}
-      <FaceGrid
-        faces={faces}
-        selected={selected}
-        onSelect={setSelected}
-        onOpen={(face) => setOpen(face.asset_id)}
-      />
+      <FaceGrid faces={faces} selected={selected} onSelect={setSelected} onOpen={(face) => setOpen(face.asset_id)} />
       <More active={hasNextPage} load={() => void fetchNextPage()} />
       {open && <SingleItem id={open} eventId={person.event_id} onClose={() => setOpen(null)} />}
       {moving && (
-        <MoveDialog person={person} busy={move.isPending} onClose={() => setMoving(false)} onChoose={(id) => move.mutate(id)} />
+        <MoveDialog
+          person={person}
+          busy={move.isPending}
+          onClose={() => setMoving(false)}
+          onChoose={(id) => move.mutate(id)}
+        />
       )}
     </PageBody>
   );
@@ -244,9 +276,16 @@ function MoveDialog({
           .filter((p) => p.id !== person.id)
           .map((p) => (
             <li key={p.id}>
-              <button type="button" disabled={busy} onClick={() => onChoose(p.id)} className="block w-full text-left hover:opacity-80">
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => onChoose(p.id)}
+                className="block w-full text-left hover:opacity-80"
+              >
                 <FaceImage id={p.cover_face_id} className="aspect-square w-full" />
-                <span className="mt-1 block truncate">{p.participant_name ?? format.plural(p.asset_count, "item")}</span>
+                <span className="mt-1 block truncate">
+                  {p.participant_name ?? format.plural(p.asset_count, "item")}
+                </span>
               </button>
             </li>
           ))}

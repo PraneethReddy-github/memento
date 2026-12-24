@@ -53,7 +53,7 @@ export function Dialog({
       <header className="flex items-start gap-4 px-5 pb-3 pt-4">
         <div className="min-w-0 flex-1">
           <h2 className="text-base font-semibold leading-snug">{title}</h2>
-          {description && <p className="mt-1 text-[13px] leading-relaxed text-ink-2">{description}</p>}
+          {description && <p className="mt-1 text-ui leading-relaxed text-ink-2">{description}</p>}
         </div>
         {dismissable && (
           <button
@@ -102,7 +102,7 @@ export function Confirm({
         </>
       }
     >
-      <div className="text-[13px] leading-relaxed text-ink-2">{children}</div>
+      <div className="text-ui leading-relaxed text-ink-2">{children}</div>
     </Dialog>
   );
 }

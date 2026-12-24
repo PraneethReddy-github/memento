@@ -243,6 +243,15 @@ def test_pin_is_required_and_guessing_is_slowed_down(world: World) -> None:
     assert Guest(world.core).join(token, pin="4711").status_code == 200
 
 
+def test_a_group_behind_one_address_can_join_at_once(world: World) -> None:
+    event = world.event()
+    token = invite(world, event, pin="4711")["token"]
+    guest = Guest(world.core)
+    assert {guest.join(token, f"Guest {n}", pin="4711").status_code for n in range(40)} == {200}
+    codes = [guest.join(token, pin="0000").status_code for _ in range(8)]
+    assert codes[0] == 403 and codes[-1] == 429
+
+
 def test_the_link_secret_is_not_stored_in_plain_text(world: World) -> None:
     event = world.event()
     token = invite(world, event)["token"]
@@ -255,7 +264,7 @@ def test_device_links_work_once(world: World) -> None:
     photo = world.photo(event)
     guest = world.join(event)
     share(world.core, guest.id, photo)
-    token = guest("POST", "/api/device-link").json()["token"]
+    token = guest("POST", "/api/device-link").json()["url"].partition("#")[2]
     phone = Guest(world.core)
     assert phone.join(token).status_code == 200
     assert (phone.id, phone.items()) == (guest.id, {photo})

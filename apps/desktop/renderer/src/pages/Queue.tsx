@@ -1,6 +1,17 @@
 import { Badge, Button, Dialog, Empty, format, Note, Progress, Skeleton } from "@memento/ui";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import { ArrowDown, ArrowUp, CircleAlert, CircleCheck, Info, ListChecks, Pause, Play, RotateCcw, X } from "lucide-react";
+import {
+  ArrowDown,
+  ArrowUp,
+  CircleAlert,
+  CircleCheck,
+  Info,
+  ListChecks,
+  Pause,
+  Play,
+  RotateCcw,
+  X,
+} from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router";
 import { More } from "../components/Faces";
@@ -49,7 +60,9 @@ export function QueuePage() {
 
 type Action = "pause" | "resume" | "cancel" | "retry" | "raise" | "lower";
 const useJobAction = () =>
-  useAction((body: { action: Action; ids?: number[]; kind?: string; event_id?: string | null }) => post("/api/jobs/action", body));
+  useAction((body: { action: Action; ids?: number[]; kind?: string; event_id?: string | null }) =>
+    post("/api/jobs/action", body),
+  );
 
 function useJobs(eventId: string | null, state: "open" | "failed" | "done", poll: boolean) {
   const PAGE = 100;
@@ -110,7 +123,9 @@ function Open({ eventId, summary }: { eventId: string | null; summary: JobSummar
                   <IconButton
                     label={allPaused ? `Resume ${k.label}` : `Pause ${k.label}`}
                     icon={allPaused ? <Play /> : <Pause />}
-                    onClick={() => act.mutate({ action: allPaused ? "resume" : "pause", kind: k.kind, event_id: eventId })}
+                    onClick={() =>
+                      act.mutate({ action: allPaused ? "resume" : "pause", kind: k.kind, event_id: eventId })
+                    }
                   />
                   <IconButton
                     label={`Do ${k.label} first`}
@@ -128,13 +143,29 @@ function Open({ eventId, summary }: { eventId: string | null; summary: JobSummar
           {rows.map((j) => (
             <JobRow key={j.id} job={j} showEvent={!eventId}>
               {j.state === "paused" ? (
-                <IconButton label="Resume" icon={<Play />} onClick={() => act.mutate({ action: "resume", ids: [j.id] })} />
+                <IconButton
+                  label="Resume"
+                  icon={<Play />}
+                  onClick={() => act.mutate({ action: "resume", ids: [j.id] })}
+                />
               ) : (
                 j.state === "queued" && (
                   <>
-                    <IconButton label="Sooner" icon={<ArrowUp />} onClick={() => act.mutate({ action: "raise", ids: [j.id] })} />
-                    <IconButton label="Later" icon={<ArrowDown />} onClick={() => act.mutate({ action: "lower", ids: [j.id] })} />
-                    <IconButton label="Pause" icon={<Pause />} onClick={() => act.mutate({ action: "pause", ids: [j.id] })} />
+                    <IconButton
+                      label="Sooner"
+                      icon={<ArrowUp />}
+                      onClick={() => act.mutate({ action: "raise", ids: [j.id] })}
+                    />
+                    <IconButton
+                      label="Later"
+                      icon={<ArrowDown />}
+                      onClick={() => act.mutate({ action: "lower", ids: [j.id] })}
+                    />
+                    <IconButton
+                      label="Pause"
+                      icon={<Pause />}
+                      onClick={() => act.mutate({ action: "pause", ids: [j.id] })}
+                    />
                   </>
                 )
               )}
@@ -236,8 +267,16 @@ function Finished({ eventId, state }: { eventId: string | null; state: "failed" 
           <JobRow key={j.id} job={j} showEvent={!eventId}>
             {state === "failed" && (
               <>
-                <IconButton label="Retry" icon={<RotateCcw />} onClick={() => act.mutate({ action: "retry", ids: [j.id] })} />
-                <IconButton label="Dismiss" icon={<X />} onClick={() => act.mutate({ action: "cancel", ids: [j.id] })} />
+                <IconButton
+                  label="Retry"
+                  icon={<RotateCcw />}
+                  onClick={() => act.mutate({ action: "retry", ids: [j.id] })}
+                />
+                <IconButton
+                  label="Dismiss"
+                  icon={<X />}
+                  onClick={() => act.mutate({ action: "cancel", ids: [j.id] })}
+                />
               </>
             )}
           </JobRow>
@@ -301,7 +340,9 @@ function Imports({ eventId }: { eventId: string | null }) {
                 {format.plural(i.issues, "note")}
               </Button>
             )}
-            <Badge tone={i.state === "done" ? "good" : i.state === "failed" ? "bad" : "neutral"}>{STATE[i.state]}</Badge>
+            <Badge tone={i.state === "done" ? "good" : i.state === "failed" ? "bad" : "neutral"}>
+              {STATE[i.state]}
+            </Badge>
           </div>
         ))}
       </Rows>
