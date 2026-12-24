@@ -13,7 +13,7 @@ uploaded to a cloud service.
 
 ## Start
 
-You need [Docker](https://docs.docker.com/get-started/get-docker/) and about 1 GB for the program, plus space for your
+You need [Docker](https://docs.docker.com/get-started/get-docker/) and about 3 GB for the program, plus space for your
 photos.
 
 ```sh

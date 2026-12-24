@@ -2,12 +2,12 @@
 
 ## Requirements
 
-|                 | Minimum                                                   | Comfortable                                                               |
-| --------------- | --------------------------------------------------------- | ------------------------------------------------------------------------- |
-| Computer        | 64-bit, 4 cores, 4 GB of memory                           | A laptop from recent years with 8 GB                                      |
-| Program         | Docker with Compose (Docker Desktop on Windows and macOS) |                                                                           |
-| Disk            | 1 GB for the program, up to 650 MB for recognition models | Twice the size of your photos and videos, if you back up to the same disk |
-| Browser for you | Current Chrome, Edge, Firefox or Safari                   | A window at least 1,000 pixels wide                                       |
+|                 | Minimum                                                                       | Comfortable                                                               |
+| --------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| Computer        | 64-bit, 4 cores, 4 GB of memory                                               | A laptop from recent years with 8 GB                                      |
+| Program         | Docker with Compose (Docker Desktop on Windows and macOS)                     |                                                                           |
+| Disk            | 3 GB for the program and its build files, up to 650 MB for recognition models | Twice the size of your photos and videos, if you back up to the same disk |
+| Browser for you | Current Chrome, Edge, Firefox or Safari                                       | A window at least 1,000 pixels wide                                       |
 
 Memento uses the processor only. A graphics card is not needed and not used in the container.
 
