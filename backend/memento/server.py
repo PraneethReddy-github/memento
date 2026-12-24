@@ -246,13 +246,15 @@ class Gate:
         refusal = self._refusal(request)
         if refusal:
             await refusal(scope, receive, secured)
-        elif re.match(r"/(api|media|faces|references)/|/now$", request.url.path):
+        elif re.match(r"/(api|media|faces|references)/|/now$", scope["path"]):
             await self.server.forward(scope, receive, secured)
         else:
             await self.app(scope, receive, secured)
 
     def _refusal(self, request: Request) -> Response | None:
         server, headers = self.server, request.headers
+        # Not request.url.path: that one is made with the Host header, which the client chooses.
+        private = _PRIVATE.match(request.scope["path"])
         host = headers.get("host", "").lower()
         # Only known names: a foreign website could otherwise point its own name at this computer.
         if host.rpartition(":")[0] not in server.names and host not in server.names:
@@ -263,9 +265,9 @@ class Gate:
             origin = f"{'https' if server.https else 'http'}://{host}"
             if headers.get("origin", "").lower() != origin or site != "same-origin":
                 return error(403, "cross_origin", "Requests from other websites are not accepted.")
-        elif _PRIVATE.match(request.url.path) and site not in ("same-origin", "none"):
+        elif private and site not in ("same-origin", "none"):
             return error(403, "cross_origin", "Requests from other websites are not accepted.")
-        if _PRIVATE.match(request.url.path):
+        if private:
             if not server.signed_in(request.cookies.get(cookie(server))):
                 return error(401, "signed_out", "Sign in again.")
         elif request.method != "GET" and not 0 <= _length(request) <= SMALL:

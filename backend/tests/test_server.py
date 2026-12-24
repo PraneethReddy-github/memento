@@ -221,3 +221,13 @@ def test_the_password_is_stretched_with_real_parameters(monkeypatch: pytest.Monk
     assert crypto.unlock_master(slot, PASSWORD) == b"m" * 32
     with pytest.raises(crypto.KeyError_):
         crypto.unlock_master(slot, PASSWORD + " ")
+
+
+@pytest.mark.parametrize("path", ["/log", "/api/events", "//api/events", "/api/../log", "/%6cog"])
+def test_no_spelling_of_an_address_avoids_the_sign_in(server: Server, path: str) -> None:
+    Host(server).set_up()
+    stranger = Host(server)
+    for host in ("localhost:8480", "localhost:8480/x?", "localhost:8480/x#"):
+        answer = stranger("GET", path, headers={"host": host})
+        # At most the website, which this test does not install
+        assert answer.status_code in (401, 421) or "website is not installed" in answer.text
