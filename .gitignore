@@ -1,0 +1,36 @@
+# Dependencies and build output
+node_modules/
+dist/
+out/
+release/
+build-cache/
+*.tsbuildinfo
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+
+# Local data, models and secrets never belong in the repository
+/data/
+/models/
+*.onnx
+*.db
+*.db-wal
+*.db-shm
+.env*
+!.env.example
+master.key
+
+# Tools and editors
+playwright-report/
+test-results/
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json
