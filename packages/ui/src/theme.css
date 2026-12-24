@@ -1,0 +1,231 @@
+@import "tailwindcss" source(none);
+@import "@fontsource-variable/hanken-grotesk";
+
+@source "./";
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* Colours come from the darkroom: neutral graphite so that photographs carry the colour, and one safelight. */
+@layer base {
+  :root {
+    color-scheme: light;
+    --canvas: oklch(0.99 0.001 255);
+    --panel: oklch(0.965 0.002 255);
+    --raised: oklch(1 0 0);
+    --inset: oklch(0.975 0.002 255);
+    --hover: oklch(0.25 0.01 255 / 0.055);
+    --press: oklch(0.25 0.01 255 / 0.1);
+    --line: oklch(0.905 0.003 255);
+    --line-strong: oklch(0.82 0.005 255);
+    --ink: oklch(0.24 0.008 255);
+    --ink-2: oklch(0.43 0.009 255);
+    --ink-3: oklch(0.525 0.009 255);
+    --good: oklch(0.49 0.12 150);
+    --warn: oklch(0.51 0.11 65);
+    --bad: oklch(0.52 0.19 25);
+    --scrim: oklch(0.2 0.01 255 / 0.4);
+    --shadow: 0 1px 2px oklch(0.2 0.01 255 / 0.08), 0 8px 24px oklch(0.2 0.01 255 / 0.12);
+    --series-1: #257de0;
+    --series-2: #f47230;
+    --series-3: #00b894;
+
+    --accent: oklch(0.55 0.19 32);
+    --accent-ink: oklch(1 0 0);
+    --accent-text: oklch(0.52 0.18 32);
+  }
+
+  [data-accent="amber"] {
+    --accent: oklch(0.55 0.115 70);
+    --accent-text: oklch(0.51 0.11 70);
+  }
+  [data-accent="moss"] {
+    --accent: oklch(0.51 0.1 135);
+    --accent-text: oklch(0.49 0.1 135);
+  }
+  [data-accent="teal"] {
+    --accent: oklch(0.51 0.085 195);
+    --accent-text: oklch(0.49 0.085 195);
+  }
+  [data-accent="cobalt"] {
+    --accent: oklch(0.51 0.18 262);
+    --accent-text: oklch(0.5 0.18 262);
+  }
+  [data-accent="plum"] {
+    --accent: oklch(0.51 0.17 335);
+    --accent-text: oklch(0.5 0.17 335);
+  }
+  [data-accent="graphite"] {
+    --accent: oklch(0.34 0.01 255);
+    --accent-text: oklch(0.34 0.01 255);
+  }
+
+  [data-theme="dark"] {
+    color-scheme: dark;
+    --canvas: oklch(0.19 0.004 255);
+    --panel: oklch(0.165 0.004 255);
+    --raised: oklch(0.24 0.005 255);
+    --inset: oklch(0.15 0.004 255);
+    --hover: oklch(1 0 0 / 0.06);
+    --press: oklch(1 0 0 / 0.11);
+    --line: oklch(0.285 0.005 255);
+    --line-strong: oklch(0.4 0.007 255);
+    --ink: oklch(0.95 0.002 255);
+    --ink-2: oklch(0.77 0.005 255);
+    --ink-3: oklch(0.655 0.007 255);
+    --good: oklch(0.76 0.14 152);
+    --warn: oklch(0.8 0.13 78);
+    --bad: oklch(0.71 0.165 24);
+    --scrim: oklch(0.08 0.004 255 / 0.62);
+    --shadow: 0 1px 2px oklch(0 0 0 / 0.4), 0 12px 32px oklch(0 0 0 / 0.45);
+    --series-1: #338ced;
+    --series-2: #e76624;
+    --series-3: #00a888;
+
+    --accent: oklch(0.68 0.185 35);
+    --accent-ink: oklch(0.17 0.02 35);
+    --accent-text: oklch(0.74 0.155 37);
+  }
+  [data-theme="dark"][data-accent="amber"] {
+    --accent: oklch(0.79 0.145 78);
+    --accent-ink: oklch(0.2 0.03 78);
+    --accent-text: oklch(0.82 0.13 80);
+  }
+  [data-theme="dark"][data-accent="moss"] {
+    --accent: oklch(0.73 0.135 135);
+    --accent-ink: oklch(0.19 0.03 135);
+    --accent-text: oklch(0.78 0.125 135);
+  }
+  [data-theme="dark"][data-accent="teal"] {
+    --accent: oklch(0.74 0.105 195);
+    --accent-ink: oklch(0.18 0.02 195);
+    --accent-text: oklch(0.79 0.1 195);
+  }
+  [data-theme="dark"][data-accent="cobalt"] {
+    --accent: oklch(0.68 0.145 258);
+    --accent-ink: oklch(0.16 0.03 258);
+    --accent-text: oklch(0.75 0.12 258);
+  }
+  [data-theme="dark"][data-accent="plum"] {
+    --accent: oklch(0.7 0.155 335);
+    --accent-ink: oklch(0.17 0.03 335);
+    --accent-text: oklch(0.77 0.13 335);
+  }
+  [data-theme="dark"][data-accent="graphite"] {
+    --accent: oklch(0.88 0.004 255);
+    --accent-ink: oklch(0.18 0.004 255);
+    --accent-text: oklch(0.88 0.004 255);
+  }
+
+  html {
+    background: var(--canvas);
+    color: var(--ink);
+    font-family: "Hanken Grotesk Variable", ui-sans-serif, system-ui, sans-serif;
+    font-feature-settings: "kern", "liga";
+    -webkit-font-smoothing: antialiased;
+    accent-color: var(--accent);
+    scrollbar-color: var(--line-strong) transparent;
+    -webkit-tap-highlight-color: transparent;
+  }
+  ::selection {
+    background: color-mix(in oklch, var(--accent) 32%, transparent);
+  }
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  input,
+  textarea {
+    caret-color: var(--accent);
+  }
+  ::placeholder {
+    color: var(--ink-3);
+    opacity: 1;
+  }
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  summary,
+  select {
+    cursor: default;
+  }
+  dialog {
+    color: inherit;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+}
+
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-panel: var(--panel);
+  --color-raised: var(--raised);
+  --color-inset: var(--inset);
+  --color-hover: var(--hover);
+  --color-press: var(--press);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-text: var(--accent-text);
+  --color-accent-soft: color-mix(in oklch, var(--accent) 14%, transparent);
+  --color-good: var(--good);
+  --color-good-soft: color-mix(in oklch, var(--good) 13%, transparent);
+  --color-warn: var(--warn);
+  --color-warn-soft: color-mix(in oklch, var(--warn) 14%, transparent);
+  --color-bad: var(--bad);
+  --color-bad-soft: color-mix(in oklch, var(--bad) 13%, transparent);
+  --color-scrim: var(--scrim);
+  --color-series-1: var(--series-1);
+  --color-series-2: var(--series-2);
+  --color-series-3: var(--series-3);
+  --shadow-pop: var(--shadow);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --animate-pop: pop 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+  --animate-fade: fade 0.16s ease-out;
+  --animate-slide: slide 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  --animate-breathe: breathe 1.6s ease-in-out infinite;
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.97) translateY(2px);
+  }
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes slide {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+@keyframes breathe {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+[data-reduce-motion="true"] :is(*, ::before, ::after) {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+}

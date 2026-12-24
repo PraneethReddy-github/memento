@@ -22,6 +22,14 @@ if TYPE_CHECKING:
     from ..app import App
 
 
+PERSON = (
+    "SELECT c.*, p.id AS participant_id, p.display_name AS participant_name, pc.similarity AS link_similarity, "
+    "(SELECT COUNT(*) FROM participant_clusters x WHERE x.cluster_id = c.id AND x.state = 'pending') AS proposals "
+    "FROM clusters c LEFT JOIN participant_clusters pc ON pc.cluster_id = c.id AND pc.state = 'approved' "
+    "LEFT JOIN participants p ON p.id = pc.participant_id"
+)
+
+
 class People:
     def __init__(self, app: App) -> None:
         self._app = app
@@ -555,14 +563,17 @@ class People:
             raise NotFound("This person no longer exists.")
         return row
 
+    def detail(self, cluster_id: str) -> Row:
+        self.get(cluster_id)
+        row = self._db.one(f"{PERSON} WHERE c.id = ?", (cluster_id,))
+        assert row is not None
+        return row
+
     def list(self, event_id: str, *, state: str = "anonymous", offset: int = 0, limit: int = 100) -> Row:
         params = (event_id, state)
         total = self._db.value("SELECT COUNT(*) FROM clusters WHERE event_id = ? AND state = ?", params)
         rows = self._db.all(
-            "SELECT c.*, p.id AS participant_id, p.display_name AS participant_name, pc.similarity AS link_similarity, "
-            "(SELECT COUNT(*) FROM participant_clusters x WHERE x.cluster_id = c.id AND x.state = 'pending') AS proposals "
-            "FROM clusters c LEFT JOIN participant_clusters pc ON pc.cluster_id = c.id AND pc.state = 'approved' "
-            "LEFT JOIN participants p ON p.id = pc.participant_id WHERE c.event_id = ? AND c.state = ? "
+            f"{PERSON} WHERE c.event_id = ? AND c.state = ? "
             "ORDER BY (p.id IS NOT NULL) DESC, c.asset_count DESC, c.id LIMIT ? OFFSET ?",
             (*params, limit, offset),
         )
@@ -803,8 +814,9 @@ class People:
             (event_id, event_id),
         )
         items = self._db.all(
-            "SELECT pa.participant_id, p.display_name, p.event_id, COUNT(*) AS items FROM participant_assets pa "
-            "JOIN participants p ON p.id = pa.participant_id JOIN assets a ON a.id = pa.asset_id "
+            "SELECT pa.participant_id, p.display_name, p.event_id, e.name AS event_name, COUNT(*) AS items "
+            "FROM participant_assets pa JOIN participants p ON p.id = pa.participant_id "
+            "JOIN events e ON e.id = p.event_id JOIN assets a ON a.id = pa.asset_id "
             "WHERE pa.state = 'pending' AND a.trashed_at IS NULL AND (? IS NULL OR p.event_id = ?) GROUP BY pa.participant_id",
             (event_id, event_id),
         )

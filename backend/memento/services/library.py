@@ -38,6 +38,23 @@ class MissingFile(MementoError):
     code = "missing_file"
 
 
+#: Width per 100 units of height; items without known dimensions are treated as squares.
+SHAPE = (
+    "substr(a.captured_at, 1, 10) AS day, "
+    "CASE WHEN a.width > 0 AND a.height > 0 THEN MIN(400, MAX(40, a.width * 100 / a.height)) ELSE 100 END AS ratio"
+)
+
+
+def shape_layout(rows: list[Row], *, by_day: bool) -> dict[str, Any]:
+    groups: list[dict[str, Any]] = []
+    for row in rows:
+        day = row["day"] if by_day else None
+        if not groups or groups[-1]["day"] != day:
+            groups.append({"day": day, "count": 0})
+        groups[-1]["count"] += 1
+    return {"groups": groups, "ratios": [row["ratio"] for row in rows]}
+
+
 def is_candidate(path: Path) -> bool:
     name = path.name.lower()
     return (
@@ -419,15 +436,15 @@ class Library:
             )
         return " AND ".join(where), params
 
-    def buckets(self, f: dict[str, Any]) -> list[Row]:
-        """Item counts per day, enough to lay out the whole timeline without loading it."""
+    def layout(self, f: dict[str, Any]) -> dict[str, Any]:
+        """Day groups and picture shapes in display order, so that a grid of any size can be laid out at once."""
         where, params = self.filters(f)
-        direction = "ASC" if f.get("sort") == "captured_asc" else "DESC"
-        return self._db.all(
-            f"SELECT substr(a.captured_at, 1, 10) AS day, COUNT(*) AS count FROM assets a WHERE {where} "
-            f"GROUP BY day ORDER BY day {direction}",
+        sort = f.get("sort") or "captured"
+        rows = self._db.all(
+            f"SELECT {SHAPE} FROM assets a WHERE {where} ORDER BY {self.SORTS.get(sort, self.SORTS['captured'])}",
             params,
         )
+        return shape_layout(rows, by_day=sort.startswith("captured"))
 
     ITEM = (
         "a.id, a.event_id, a.kind, a.original_name, a.mime, a.size, a.captured_at, a.added_at, a.width, a.height, "
@@ -519,6 +536,7 @@ class Library:
             (asset_id,),
         )
         asset["favorites"] = self._db.value("SELECT COUNT(*) FROM favorites WHERE asset_id = ?", (asset_id,))
+        asset["audience"] = self._app.gallery.audience(asset)
         asset["blurry"] = asset["sharpness"] is not None and asset["sharpness"] < BLUR_LIMIT
         return asset
 

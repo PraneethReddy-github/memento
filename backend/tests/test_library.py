@@ -250,14 +250,14 @@ def test_watched_folders_import_new_files_once_they_are_complete(world: World, t
     assert core.housekeeping.watches(event)[0]["available"] == 0
 
 
-def test_filters_buckets_and_pages_agree(world: World, admin: TestClient) -> None:
+def test_filters_layout_and_pages_agree(world: World, admin: TestClient) -> None:
     event = world.event()
     photos = [world.photo(event) for _ in range(7)]
     world.core.library.update_many(photos[:3], {"captured_at": "2023-01-02T10:00:00"})
     world.core.library.update_many(photos[3:], {"captured_at": "2024-03-04T10:00:00"})
     world.core.library.tag(photos[:2], "Beach")
-    buckets = admin.post("/api/assets/buckets", json={"event_id": event}).json()
-    assert sum(b["count"] for b in buckets) == 7
+    layout = admin.post("/api/assets/layout", json={"event_id": event}).json()
+    assert sum(g["count"] for g in layout["groups"]) == len(layout["ratios"]) == 7
     pages = [
         r["id"]
         for offset in (0, 3, 6)

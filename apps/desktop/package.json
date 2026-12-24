@@ -1,0 +1,24 @@
+{
+  "name": "@memento/desktop",
+  "productName": "Memento",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Bringing shared experiences and personal memories together, effortlessly.",
+  "author": "P Praneeth Reddy",
+  "type": "module",
+  "main": "dist/main/main.js",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build && node ../../scripts/build-main.mjs"
+  },
+  "dependencies": {
+    "leaflet": "1.9.4",
+    "radix-ui": "1.9.1",
+    "topojson-client": "3.1.0",
+    "world-atlas": "2.0.2"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0"
+  }
+}

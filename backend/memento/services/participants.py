@@ -314,8 +314,8 @@ class Participants:
             raise NotFound("This participant does not exist.")
         return row
 
-    def list(self, event_id: str | None) -> list[Row]:
-        rows = self._db.all(
+    def _rows(self, where: str, *params: Any) -> list[Row]:
+        return self._db.all(
             "SELECT p.*, e.name AS event_name, i.kind AS invitation_kind, i.label AS invitation_label, "
             "(SELECT COUNT(*) FROM participant_assets pa WHERE pa.participant_id = p.id AND pa.state = 'approved') AS personal_items, "
             "(SELECT COUNT(*) FROM participant_assets pa WHERE pa.participant_id = p.id AND pa.state = 'pending') AS pending_items, "
@@ -326,13 +326,16 @@ class Participants:
             "(SELECT granted FROM consents c WHERE c.participant_id = p.id AND c.purpose = 'face_matching' AND c.withdrawn_at IS NULL "
             " ORDER BY c.created_at DESC LIMIT 1) AS face_consent "
             "FROM participants p JOIN events e ON e.id = p.event_id LEFT JOIN invitations i ON i.id = p.invitation_id "
-            "WHERE ? IS NULL OR p.event_id = ? ORDER BY (p.status = 'pending') DESC, p.display_name COLLATE NOCASE",
-            (now_ms(), event_id, event_id),
+            f"WHERE {where} ORDER BY (p.status = 'pending') DESC, p.display_name COLLATE NOCASE",
+            (now_ms(), *params),
         )
-        return rows
+
+    def list(self, event_id: str | None) -> list[Row]:
+        return self._rows("? IS NULL OR p.event_id = ?", event_id, event_id)
 
     def detail(self, participant_id: str) -> Row:
-        person = self.get(participant_id)
+        self.get(participant_id)
+        person = self._rows("p.id = ?", participant_id)[0]
         person["links"] = self._db.all(
             "SELECT pc.cluster_id, pc.similarity, pc.state, pc.decided_by, c.cover_face_id, c.asset_count, c.face_count "
             "FROM participant_clusters pc JOIN clusters c ON c.id = pc.cluster_id WHERE pc.participant_id = ? "

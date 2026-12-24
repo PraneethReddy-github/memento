@@ -451,9 +451,9 @@ def create_portal_app(core: "App") -> FastAPI:
     def overview(person: Active) -> dict[str, Any]:
         return core.gallery.overview(person)
 
-    @routes.get("/gallery/buckets")
-    def buckets(person: Active, f: Filters) -> list[Row]:
-        return core.gallery.buckets(person, f)
+    @routes.get("/gallery/layout")
+    def layout(person: Active, f: Filters) -> dict[str, Any]:
+        return core.gallery.layout(person, f)
 
     @routes.get("/gallery/items")
     def items(

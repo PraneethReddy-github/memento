@@ -592,9 +592,9 @@ def create_admin_app(core: App, token: str, port: int) -> FastAPI:
     def page(body: PageBody) -> list[Row]:
         return core.library.page(body.model_dump(), body.offset, body.limit)
 
-    @r.post("/assets/buckets")
-    def buckets(body: AssetQuery) -> list[Row]:
-        return core.library.buckets(body.model_dump())
+    @r.post("/assets/layout")
+    def layout(body: AssetQuery) -> dict[str, Any]:
+        return core.library.layout(body.model_dump())
 
     @r.post("/assets/ids")
     def ids(body: IdsPageBody) -> list[str]:
@@ -705,6 +705,10 @@ def create_admin_app(core: App, token: str, port: int) -> FastAPI:
     @r.get("/people/review")
     def review(event_id: str | None = None) -> Row:
         return core.people.review_queue(event_id)
+
+    @r.get("/people/{cluster_id}")
+    def person(cluster_id: str) -> Row:
+        return core.people.detail(cluster_id)
 
     @r.get("/people/{cluster_id}/faces")
     def faces(
@@ -942,11 +946,11 @@ def create_admin_app(core: App, token: str, port: int) -> FastAPI:
 
     @r.post("/jobs/action")
     def job_action(body: JobActionBody) -> dict[str, int]:
-        scope: dict[str, Any] = {"ids": body.ids, "kind": body.kind}
+        scope: dict[str, Any] = {"ids": body.ids, "kind": body.kind, "event_id": body.event_id}
         if body.action == "cancel":
-            count = core.jobs.cancel(**scope, event_id=body.event_id)
+            count = core.jobs.cancel(**scope)
         elif body.action == "retry":
-            count = core.jobs.retry(**scope, event_id=body.event_id)
+            count = core.jobs.retry(**scope)
         elif body.action in ("pause", "resume"):
             count = core.jobs.pause(body.action == "pause", **scope)
         else:

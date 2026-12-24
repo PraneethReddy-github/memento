@@ -417,9 +417,11 @@ class JobQueue:
         self, *, ids: list[int] | None = None, kind: str | None = None, event_id: str | None = None
     ) -> int:
         where, params = self._scope(ids, kind, event_id)
+        # Failed jobs only leave the list when they are named one by one, so that no error disappears unseen.
+        waiting = "('queued', 'paused')" if ids is None else "('queued', 'paused', 'failed')"
         with self._db.write() as conn:
             count = conn.execute(
-                f"UPDATE jobs SET state = 'cancelled', finished_at = ? WHERE state IN ('queued', 'paused') AND {where}",
+                f"UPDATE jobs SET state = 'cancelled', finished_at = ? WHERE state IN {waiting} AND {where}",
                 (now_ms(), *params),
             ).rowcount
         with self._lock:
@@ -471,9 +473,16 @@ class JobQueue:
         self._app.bus.publish("jobs")
         return count
 
-    def pause(self, paused: bool, *, ids: list[int] | None = None, kind: str | None = None) -> int:
+    def pause(
+        self,
+        paused: bool,
+        *,
+        ids: list[int] | None = None,
+        kind: str | None = None,
+        event_id: str | None = None,
+    ) -> int:
         """Hold back or release waiting jobs. Running jobs finish first."""
-        where, params = self._scope(ids, kind, None)
+        where, params = self._scope(ids, kind, event_id)
         source, target = ("queued", "paused") if paused else ("paused", "queued")
         count = self._db.execute(
             f"UPDATE jobs SET state = ? WHERE state = ? AND {where}", (target, source, *params)
@@ -482,8 +491,15 @@ class JobQueue:
         self._app.bus.publish("jobs")
         return count
 
-    def prioritise(self, delta: int, *, ids: list[int] | None = None, kind: str | None = None) -> int:
-        where, params = self._scope(ids, kind, None)
+    def prioritise(
+        self,
+        delta: int,
+        *,
+        ids: list[int] | None = None,
+        kind: str | None = None,
+        event_id: str | None = None,
+    ) -> int:
+        where, params = self._scope(ids, kind, event_id)
         count = self._db.execute(
             f"UPDATE jobs SET priority = MAX(-100, MIN(100, priority + ?)) WHERE state IN ('queued', 'paused') AND {where}",
             (delta, *params),
@@ -492,7 +508,7 @@ class JobQueue:
         return count
 
     def clear_finished(self) -> int:
-        count = self._db.execute("DELETE FROM jobs WHERE state IN ('done', 'cancelled', 'failed')")
+        count = self._db.execute("DELETE FROM jobs WHERE state IN ('done', 'cancelled')")
         self._app.bus.publish("jobs")
         return count
 

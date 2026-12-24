@@ -486,6 +486,11 @@ class Collections:
         self._app.bus.publish("collections")
 
 
+def _worth_keeping(member: Row) -> tuple[float, int, int]:
+    """Quality only counts in clear steps; among equals the largest picture and then the least compressed file wins."""
+    return round(member["quality"] or 0, 1), (member["width"] or 0) * (member["height"] or 0), member["size"]
+
+
 class Similar:
     """Near-duplicates and bursts, found by perceptual hash and capture time."""
 
@@ -499,7 +504,7 @@ class Similar:
 
     def rebuild(self, event_id: str) -> int:
         rows = self._db.all(
-            "SELECT a.id, a.phash, a.captured_at, a.width, a.height, a.color, a.quality, a.captured_source, "
+            "SELECT a.id, a.phash, a.captured_at, a.width, a.height, a.color, a.quality, a.size, a.captured_source, "
             "COALESCE(m.camera_model, '') AS camera FROM assets a LEFT JOIN asset_metadata m ON m.asset_id = a.id "
             "WHERE a.event_id = ? AND a.kind = 'photo' AND a.status = 'ready' AND a.trashed_at IS NULL "
             "AND a.phash IS NOT NULL ORDER BY a.captured_at, a.original_name",
@@ -529,9 +534,7 @@ class Similar:
                     {"id": stack_id, "event_id": event_id, "kind": kind, "signature": signature},
                     or_ignore=True,
                 )
-                best = max(
-                    members, key=lambda m: ((m["quality"] or 0), (m["width"] or 0) * (m["height"] or 0))
-                )
+                best = max(members, key=_worth_keeping)
                 conn.executemany(
                     "INSERT OR IGNORE INTO stack_assets VALUES (?, ?, ?)",
                     [(stack_id, m["id"], int(m is best)) for m in members],

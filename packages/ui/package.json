@@ -1,0 +1,7 @@
+{
+  "name": "@memento/ui",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./src/index.ts", "./theme.css": "./src/theme.css" }
+}

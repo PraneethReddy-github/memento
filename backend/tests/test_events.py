@@ -212,6 +212,23 @@ def test_backup_and_restore_on_another_computer(make_app: Callable[..., App], tm
     third.people.crop(third.db.value("SELECT id FROM faces"))  # event keys were transferred
 
 
+def test_restore_keeps_the_key_file_of_the_desktop_app(make_app: Callable[..., App], tmp_path: Path) -> None:
+    """The desktop app stores its keychain-wrapped key as secure/master.safe; losing it would lock the library."""
+    key = bytes(range(32))
+    app = make_app("safe", key=key)
+    app.events.create({"name": "Kept"})
+    wrapped = app.paths.secure / "master.safe"
+    wrapped.write_bytes(b"wrapped by the keychain")
+    target = tmp_path / "copy.memento"
+    app.backups.create(target, "a long passphrase", False, lambda _: None, lambda: None)
+    app.backups.stage_restore(target, "a long passphrase")
+    app.stop()
+    again = make_app("safe", key=key)
+    assert again.restored
+    assert wrapped.read_bytes() == b"wrapped by the keychain"
+    assert [e["name"] for e in again.events.list()] == ["Kept"]
+
+
 def test_damaged_backups_are_refused(core: App, tmp_path: Path) -> None:
     path = tmp_path / "x.memento"
     path.write_bytes(b"nonsense")
@@ -305,7 +322,7 @@ def test_every_read_endpoint_answers(world: World, admin: TestClient) -> None:
     ):
         response = admin.get(url)
         assert response.status_code == 200, (url, response.text[:300])
-    for url in ("totals", "map", "buckets", "query", "ids"):
+    for url in ("totals", "map", "layout", "query", "ids"):
         assert admin.post(f"/api/assets/{url}", json={"event_id": event}).status_code == 200, url
     totals = admin.post("/api/assets/totals", json={"event_id": event}).json()
     assert (totals["items"], totals["videos"]) == (2, 1)

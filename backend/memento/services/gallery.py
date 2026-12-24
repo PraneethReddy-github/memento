@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING, Any
 
 from ..db import Row, chunked, marks
 from ..util import NotFound, now_ms
+from .library import SHAPE, shape_layout
 
 if TYPE_CHECKING:
     from ..app import App
@@ -157,12 +158,12 @@ class Gallery:
             "categories": categories,
         }
 
-    def buckets(self, person: Row, f: dict[str, Any]) -> list[Row]:
+    def layout(self, person: Row, f: dict[str, Any]) -> dict[str, Any]:
         where, params = self._where(person, f)
-        return self._db.all(
-            f"SELECT substr(a.captured_at, 1, 10) AS day, COUNT(*) AS count FROM assets a WHERE {where} GROUP BY day ORDER BY day DESC",
-            params,
+        rows = self._db.all(
+            f"SELECT {SHAPE} FROM assets a WHERE {where} ORDER BY a.captured_at DESC, a.id", params
         )
+        return shape_layout(rows, by_day=True)
 
     def page(self, person: Row, f: dict[str, Any], offset: int, limit: int) -> list[Row]:
         where, params = self._where(person, f)
@@ -175,6 +176,15 @@ class Gallery:
         where, params = self._where(person, f)
         return self._db.column(
             f"SELECT a.id FROM assets a WHERE {where} ORDER BY a.captured_at DESC, a.id", params
+        )
+
+    def audience(self, asset: Row) -> list[Row]:
+        """Active participants who can see this item now, by the very rule that guards their requests."""
+        return self._db.all(
+            "SELECT p.id, p.display_name FROM participants p WHERE p.event_id = :eid AND p.status = 'active' "
+            f"AND EXISTS (SELECT 1 FROM assets a WHERE a.id = :asset AND {VISIBLE.replace(':pid', 'p.id')}) "
+            "ORDER BY p.display_name COLLATE NOCASE",
+            {"eid": asset["event_id"], "asset": asset["id"]},
         )
 
     def item(self, person: Row, asset_id: str) -> Row:

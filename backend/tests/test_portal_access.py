@@ -132,6 +132,27 @@ def test_the_host_can_always_take_an_item_back(world: World, change: str) -> Non
     assert guest.get(f"/media/{photo}/thumb").status_code == 404
 
 
+def test_the_host_is_shown_exactly_who_can_see_an_item(world: World) -> None:
+    event = world.event()
+    photos = [world.photo(event) for _ in range(4)]
+    anna, ben = world.join(event, "Anna"), world.join(event, "Ben")
+    other = world.join(world.event("Other"), "Carla")
+    waiting = world.join(event, "Dora", require_approval=True)
+    core = world.core
+    shared = core.collections.create(event, "Shared", "manual", None, "")["id"]
+    core.collections.set_items(shared, [photos[0], photos[3]], "approved")
+    core.collections.update(shared, {"visibility": "shared"})
+    core.people.decide_items(anna.id, [photos[1]], "approved")
+    core.library.update_many([photos[3]], {"excluded": True})
+    for guest in (anna, ben, other):
+        for photo in photos:
+            names = {p["id"] for p in core.library.detail(photo)["audience"]}
+            assert (guest.id in names) == (photo in guest.items())
+            assert waiting.id not in names
+    assert [p["display_name"] for p in core.library.detail(photos[0])["audience"]] == ["Anna", "Ben"]
+    assert core.library.detail(photos[3])["audience"] == []
+
+
 def test_requests_without_a_session_get_nothing(world: World) -> None:
     event = world.event()
     photo = world.photo(event)

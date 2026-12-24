@@ -284,7 +284,8 @@ def apply_staged_restore(paths: DataPaths) -> bool:
     if paths.secure.exists():
         (keep / "secure").mkdir()
         for path in paths.secure.iterdir():
-            if path.name != "master.key":
+            # The key of this computer stays, whether kept in a file or wrapped by the desktop app's keychain.
+            if path.name not in ("master.key", "master.safe"):
                 path.replace(keep / "secure" / path.name)
     paths.secure.mkdir(exist_ok=True)
     if (staged / "secure").is_dir():

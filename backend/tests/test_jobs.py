@@ -59,6 +59,32 @@ def test_pause_resume_and_cancel(core: App, probe: list[int]) -> None:
     assert sorted(probe) == [a, b]
 
 
+def test_control_is_limited_to_the_chosen_event(world: World, probe: list[int]) -> None:
+    core = world.core
+    first, other = world.event("First"), world.event("Other")
+    mine = core.jobs.add("similar", event_id=first, dedupe="a")
+    theirs = core.jobs.add("similar", event_id=other, dedupe="b")
+    assert core.jobs.pause(True, kind="similar", event_id=first) == 1
+    assert core.jobs.prioritise(10, kind="similar", event_id=other) == 1
+    drain(core)
+    assert probe == [theirs]
+    assert states(core)[mine] == "paused"
+
+
+def test_failed_jobs_stay_until_they_are_dismissed(core: App, monkeypatch: pytest.MonkeyPatch) -> None:
+    def broken(ctx: jobqueue.JobContext) -> None:
+        raise MementoError("No")
+
+    monkeypatch.setitem(jobqueue.HANDLERS, "similar", broken)
+    job = core.jobs.add("similar", max_attempts=1)
+    drain(core)
+    core.jobs.cancel(kind="similar")
+    core.jobs.clear_finished()
+    assert states(core)[job] == "failed"
+    assert core.jobs.cancel(ids=[job]) == 1
+    assert states(core)[job] == "cancelled"
+
+
 def test_paused_events_do_not_block_others(world: World, probe: list[int]) -> None:
     core = world.core
     busy, free = world.event("Paused"), world.event("Free")
