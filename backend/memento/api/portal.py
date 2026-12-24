@@ -85,7 +85,7 @@ class Gate:
             return peer, https
         if not any(address in ipaddress.ip_network(n) for n in self.app.hosting.trusted_proxies()):
             return peer, https
-        forwarded = headers.get("cf-connecting-ip") if self.app.hosting.active_mode == "tunnel" else None
+        forwarded = headers.get("cf-connecting-ip") if self.app.hosting.relay == "Cloudflare" else None
         # The last entry was added by the proxy we trust; earlier ones can be forged by the visitor.
         forwarded = forwarded or headers.get("x-forwarded-for", "").rpartition(",")[2].strip()
         https = https or headers.get("x-forwarded-proto", "").rpartition(",")[2].strip().lower() == "https"

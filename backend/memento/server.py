@@ -15,6 +15,7 @@ Environment
 from __future__ import annotations
 
 import hmac
+import ipaddress
 import logging
 import os
 import re
@@ -253,6 +254,13 @@ class Gate:
 
     def _refusal(self, request: Request) -> Response | None:
         server, headers = self.server, request.headers
+        if server.core and server.core.hosting.tailscale.running and _from_inside(request):
+            # tailscaled hands connections of the host's own Tailscale network to every port in the container.
+            return error(
+                403,
+                "not_here",
+                "While you share through Tailscale, open Memento from the computer it runs on.",
+            )
         # Not request.url.path: that one is made with the Host header, which the client chooses.
         private = _PRIVATE.match(request.scope["path"])
         host = headers.get("host", "").lower()
@@ -273,6 +281,13 @@ class Gate:
         elif request.method != "GET" and not 0 <= _length(request) <= SMALL:
             return error(413, "too_large", "The request is too large.")
         return None
+
+
+def _from_inside(request: Request) -> bool:
+    try:
+        return ipaddress.ip_address(request.client.host if request.client else "").is_loopback
+    except ValueError:
+        return False
 
 
 def _length(request: Request) -> int:

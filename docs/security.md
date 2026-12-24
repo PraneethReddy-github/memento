@@ -24,7 +24,8 @@ Windows, FileVault on macOS, LUKS on Linux.
   stored nowhere.
 - **Keys:** a random master key opens a random key for each event. Deleting an event deletes its key, which makes
   forgotten copies unreadable.
-- **On the way:** TLS through the tunnel, your proxy or a certificate made by the computer. In the plain Wi-Fi mode there
+- **On the way:** TLS through the tunnel, your proxy or a certificate made by the computer. With Tailscale it reaches from
+  the browser of the guest to your computer; Cloudflare and other proxies end it on their servers. In the plain Wi-Fi mode there
   is no encryption on the way, and the app says so.
 
 RSA is not used. It is made for signatures and exchanging keys, not for encrypting data, and here nothing would gain
@@ -63,6 +64,11 @@ tunnel, share through the tunnel, or switch on the online map.
 - The answer “already part of the event” tells an uploading guest that exactly this file exists.
 - After a guest withdraws their consent, a new analysis that you start creates anonymous face data again while face
   matching is on for the event.
+- With Tailscale, the key of the device “memento” is stored in the volume without encryption. If the computer is lost,
+  remove the device in the Tailscale admin console.
+- Tailscale manages the names and keys of its network, so you have to trust it not to redirect your address. Devices in
+  your own Tailscale network cannot open your pages, but they reach the guest server directly and could avoid its limits
+  against guessing PINs. Do not share the device “memento” with others there.
 - Docker Desktop hides the addresses of devices. Limits against guessing then count all guests in the Wi-Fi together, so
   several wrong PINs block new entries with a PIN for some minutes.
 - Recognition makes mistakes. See [Recognition models](models.md).

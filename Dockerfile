@@ -13,6 +13,9 @@ COPY packages packages
 COPY apps apps
 RUN npm run build:web && node scripts/notices.mjs > /notices.txt
 
+# Only its two programs are used, for the fixed public address. docs/networking.md explains how to update it.
+FROM tailscale/tailscale:v1.104.7@sha256:72c1e19e0aedca96b8533bbb0b4368564410ff20b17e53b804eb6c1f04a31be4 AS tailscale
+
 FROM python:3.13-slim-trixie
 RUN apt-get update \
     && apt-get install -y --no-install-recommends ffmpeg \
@@ -24,6 +27,7 @@ RUN pip install --no-cache-dir --no-compile --only-binary :all: --require-hashes
     && rm -f /usr/local/lib/python3.13/site-packages/geonamescache/data/cities500.json \
              /usr/local/lib/python3.13/site-packages/geonamescache/data/cities1000.json \
              /usr/local/lib/python3.13/site-packages/geonamescache/data/cities5000.json
+COPY --from=tailscale /usr/local/bin/tailscale /usr/local/bin/tailscaled /opt/tailscale/
 COPY backend/memento memento
 COPY --from=web /src/apps/desktop/dist/renderer web
 COPY --from=web /src/apps/portal/dist portal
@@ -42,6 +46,7 @@ ENV HOME=/tmp \
     MEMENTO_WEB=/app/web \
     MEMENTO_PORTAL=/app/portal \
     MEMENTO_NOTICES=/app/NOTICES.txt \
+    MEMENTO_TAILSCALE=/opt/tailscale \
     MEMENTO_FOLDERS=/photos:/backups
 VOLUME /data
 # 8480: your own pages. 8420: the pages of your guests, open only while you share.

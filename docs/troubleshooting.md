@@ -19,8 +19,11 @@
 3. **Sharing and hosting › Connection check** tests every step and says which one fails.
 4. Same Wi-Fi: compare the address in the link with the current address of the computer, and allow port 8420 in the
    firewall.
-5. Internet: a temporary address changes with every start, so send a new link.
-6. The live camera needs HTTPS. Guests can still take a photo with their camera app and choose it.
+5. Tailscale: a new address can take a while until every network knows it. Try mobile data as well as Wi-Fi. If Memento asks
+   you to sign in again, the key of the device has expired; see [Networking](networking.md#tailscale).
+6. Firebase address: **Connection check** shows where it leads. After changing `firebase.json`, deploy again.
+7. Internet: a temporary address changes with every start, so send a new link.
+8. The live camera needs HTTPS. Guests can still take a photo with their camera app and choose it.
 
 ## Importing
 

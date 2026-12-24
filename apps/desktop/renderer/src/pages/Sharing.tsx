@@ -38,7 +38,7 @@ const MODES: { value: Mode; icon: ReactNode; title: string; text: string }[] = [
     value: "tunnel",
     icon: <Globe />,
     title: "Internet",
-    text: "Through a free Cloudflare Tunnel, without changing your router. Best after the event.",
+    text: "Through a free tunnel, without changing your router. Best after the event.",
   },
   {
     value: "custom",
@@ -102,7 +102,9 @@ export function SharingPage() {
           Anyone who has an invitation link can reach the sign-in page from anywhere. Everyone sees only their own
           gallery and the collections you shared, over an encrypted connection.
           {settings.hosting.mode === "tunnel" &&
-            " The traffic passes through Cloudflare, which ends the encryption at its servers and could technically see it."}
+            (settings.hosting.tunnel === "tailscale"
+              ? " The traffic passes through Tailscale, which cannot read it because the encryption ends at this computer."
+              : " The traffic passes through Cloudflare, which ends the encryption at its servers and could technically see it.")}
         </Confirm>
       )}
     </>
@@ -154,6 +156,24 @@ function State({ hosting: h, onRestart }: { hosting: Hosting; onRestart: () => v
           Copy address
         </Button>
       </div>
+      {h.tunnel.action && (
+        <div className="mt-4">
+          <Note
+            icon={<Info />}
+            action={
+              <Button
+                size="sm"
+                variant="primary"
+                onClick={() => void window.memento.openExternal(h.tunnel.action!.url)}
+              >
+                Open Tailscale
+              </Button>
+            }
+          >
+            {h.tunnel.action.text}
+          </Note>
+        </div>
+      )}
       <dl className="mt-5 grid grid-cols-4 gap-6">
         <Figure label="People active" value={format.count(h.traffic.people)} />
         <Figure label="Sending now" value={`${format.bytes(h.traffic.bytes_per_second)}/s`} />
@@ -298,6 +318,14 @@ function Lan({ config, hosting, save }: { config: Config; hosting: Hosting; save
   );
 }
 
+const KINDS: Record<Config["tunnel"], string> = {
+  tailscale:
+    "Needs a free Tailscale account, but no domain. The address stays the same, so links keep working. Start sharing to sign in.",
+  quick:
+    "No account needed. The address is random and changes every time you start sharing, so send new links after a restart. Cloudflare offers it for trying things out, without a guarantee.",
+  named: "Needs a free Cloudflare account and a domain. The address stays the same, so links keep working.",
+};
+
 function Tunnel({ config, hosting, save }: { config: Config; hosting: Hosting; save: Save }) {
   const { tunnel } = hosting;
   const [token, setToken] = useState("");
@@ -309,7 +337,7 @@ function Tunnel({ config, hosting, save }: { config: Config; hosting: Hosting; s
   });
   return (
     <>
-      {!tunnel.installed && (
+      {!tunnel.installed && config.tunnel !== "tailscale" && (
         <Note
           icon={<Info />}
           action={
@@ -325,14 +353,7 @@ function Tunnel({ config, hosting, save }: { config: Config; hosting: Hosting; s
             : "The tunnel needs the free program cloudflared from Cloudflare. Install it on this computer first."}
         </Note>
       )}
-      <Field
-        label="Kind of tunnel"
-        hint={
-          config.tunnel === "quick"
-            ? "No account needed. The address is random and changes every time you start sharing, so send new links after a restart. Cloudflare offers it for trying things out, without a guarantee."
-            : "Needs a free Cloudflare account and a domain. The address stays the same, so links keep working."
-        }
-      >
+      <Field label="Kind of tunnel" hint={KINDS[config.tunnel]}>
         {(p) => (
           <Select
             {...p}
@@ -340,11 +361,23 @@ function Tunnel({ config, hosting, save }: { config: Config; hosting: Hosting; s
             value={config.tunnel}
             onChange={(e) => save({ tunnel: e.target.value as Config["tunnel"] })}
           >
+            {(hosting.has_tailscale || config.tunnel === "tailscale") && (
+              <option value="tailscale">Fixed address with Tailscale</option>
+            )}
             <option value="quick">Temporary address</option>
-            <option value="named">Permanent address with your account</option>
+            <option value="named">Own domain at Cloudflare</option>
           </Select>
         )}
       </Field>
+      {config.tunnel === "tailscale" && (
+        <TextSetting
+          label="Address in invitations (optional)"
+          hint="A nicer address that forwards to the one from Tailscale, for example from Firebase. Links and QR codes then use it."
+          placeholder="https://my-event.web.app"
+          value={config.link_address ?? ""}
+          onSave={(v) => save({ link_address: v || null })}
+        />
+      )}
       {config.tunnel === "named" && (
         <>
           <TextSetting

@@ -253,5 +253,6 @@ class Tunnel:
             "state": self.state,
             "url": self.url,
             "error": self.error,
+            "action": None,
             "log": list(self.log)[-40:],
         }

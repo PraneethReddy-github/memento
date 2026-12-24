@@ -13,6 +13,7 @@ import uvicorn
 
 from ..util import Conflict, MementoError, new_id
 from . import network
+from .tailscale import Tailscale
 from .tunnel import Tunnel
 
 if TYPE_CHECKING:
@@ -89,6 +90,7 @@ class Hosting:
         self.instance = new_id()
         self.traffic = Traffic()
         self.tunnel = Tunnel(app.paths.bin, lambda: app.bus.publish("hosting"))
+        self.tailscale = Tailscale(app.paths.root / "tailscale", lambda: app.bus.publish("hosting"))
         self._server: _Server | None = None
         self._thread: threading.Thread | None = None
         self._lock = threading.RLock()
@@ -105,6 +107,18 @@ class Hosting:
     @property
     def active_mode(self) -> str | None:
         return self._active.get("mode") if self.running else None
+
+    @property
+    def relay(self) -> str | None:
+        """The company whose servers pass the traffic on, if any."""
+        config = self._active if self.running else self._app.settings.current.hosting.model_dump()
+        if config["mode"] != "tunnel":
+            return None
+        return "Tailscale" if config["tunnel"] == "tailscale" else "Cloudflare"
+
+    @property
+    def _tunnel(self) -> Tunnel | Tailscale:
+        return self.tailscale if self.relay == "Tailscale" else self.tunnel
 
     # -- tunnel token ----------------------------------------------------------------------------
 
@@ -167,7 +181,7 @@ class Hosting:
             elif config.mode == "tunnel":
                 # Reachable for the tunnel process only, never for the local network.
                 bind = "127.0.0.1"
-                if self.tunnel.binary() is None:
+                if config.tunnel != "tailscale" and self.tunnel.binary() is None:
                     raise MementoError("Install cloudflared first.", code="cloudflared_missing")
                 if config.tunnel == "named":
                     token = self._tunnel_token()
@@ -188,9 +202,12 @@ class Hosting:
             self.error = None
             if config.mode == "tunnel":
                 try:
-                    self.tunnel.start(
-                        config.port, token=token, hostname=config.tunnel_hostname if token else None
-                    )
+                    if config.tunnel == "tailscale":
+                        self.tailscale.start(config.port)
+                    else:
+                        self.tunnel.start(
+                            config.port, token=token, hostname=config.tunnel_hostname if token else None
+                        )
                 except MementoError:
                     self._shutdown()
                     raise
@@ -240,6 +257,7 @@ class Hosting:
 
     def _shutdown(self) -> None:
         self.tunnel.stop()
+        self.tailscale.stop()
         if self._server:
             self._server.should_exit = True  # finishes running requests, then closes
         if self._thread:
@@ -267,7 +285,7 @@ class Hosting:
         mode = self.active_mode or config.mode
         if mode == "tunnel":
             if self.running:
-                return self.tunnel.url
+                return self._tunnel.url
             return (
                 f"https://{config.tunnel_hostname}"
                 if config.tunnel == "named" and config.tunnel_hostname
@@ -295,8 +313,8 @@ class Hosting:
         if mode == "lan":
             hosts |= {f"{self._address}:{port}"}
         elif mode == "tunnel":
-            if self.tunnel.url:
-                hosts.add(self.tunnel.url.removeprefix("https://"))
+            if url := self._tunnel.url:
+                hosts.add(url.removeprefix("https://"))
         elif self._active["custom_url"]:
             host = self._active["custom_url"].removeprefix("https://")
             hosts |= {host, host.partition(":")[0]}
@@ -307,6 +325,8 @@ class Hosting:
 
     def trusted_proxies(self) -> list[str]:
         if self._active.get("mode") == "tunnel":
+            # shortcut: devices in the host's own Tailscale network also arrive from this address and could claim
+            # another one to avoid the limits against guessing. Listen on a Unix socket if that ever matters.
             return ["127.0.0.1/32"]
         return self._active.get("trusted_proxies", []) if self._active.get("mode") == "custom" else []
 
@@ -316,7 +336,7 @@ class Hosting:
         pending = running and any(
             self._active.get(k) != v
             for k, v in config.model_dump().items()
-            if k not in ("keep_awake", "bandwidth_mbps")
+            if k not in ("keep_awake", "bandwidth_mbps", "link_address")
         )
         url = self.public_url()
         return {
@@ -324,14 +344,15 @@ class Hosting:
             "mode": self.active_mode or config.mode,
             "url": url,
             "ready": bool(
-                running and url and (self.active_mode != "tunnel" or self.tunnel.state == "connected")
+                running and url and (self.active_mode != "tunnel" or self._tunnel.state == "connected")
             ),
             "started_at": int(self._started * 1000) if self._started else None,
             "error": self.error,
             "restart_required": pending,
             "certificate_fingerprint": self._fingerprint if running else None,
             "addresses": self._addresses(),
-            "tunnel": self.tunnel.status(),
+            "tunnel": self._tunnel.status(),
+            "has_tailscale": self.tailscale.installed,
             "has_tunnel_token": self._app.settings.get_raw(self.TOKEN_KEY) is not None,
             "traffic": self.traffic.status(),
         }
@@ -404,12 +425,14 @@ class Hosting:
                 )
             return out
         if self.active_mode == "tunnel":
-            state = {"connected": "ok", "starting": "info"}.get(self.tunnel.state, "error")
+            tunnel = self._tunnel.status()
             add(
                 "tunnel",
-                "Cloudflare Tunnel",
-                state,
-                self.tunnel.error or f"The tunnel is {self.tunnel.state}.",
+                "Tailscale Funnel" if self.relay == "Tailscale" else "Cloudflare Tunnel",
+                {"connected": "ok", "starting": "info"}.get(tunnel["state"], "error"),
+                tunnel["error"]
+                or (tunnel["action"] or {}).get("text")
+                or f"The tunnel is {tunnel['state']}.",
             )
         url = self.public_url()
         if url:
@@ -422,9 +445,21 @@ class Hosting:
             )
         else:
             add("reach", "Public address", "error", "There is no public address yet.")
+        front = self._front()
+        if url and front:
+            problem = network.check_redirect(front, url)
+            add(
+                "front",
+                "Address in invitations",
+                "error" if problem else "ok",
+                problem or f"{front} forwards to this computer.",
+            )
         return out
+
+    def _front(self) -> str | None:
+        return self._app.settings.current.hosting.link_address if self.relay == "Tailscale" else None
 
     def link(self, token: str) -> str | None:
         """Invitation link. The secret sits in the fragment, which browsers never send to any server or proxy."""
-        base = self.public_url()
+        base = self._front() or self.public_url()
         return f"{base}/join#{token}" if base else None

@@ -170,3 +170,23 @@ def check_url(url: str, instance: str, *, insecure: bool = False, timeout: float
     if answered == instance:
         return {"ok": True, "reason": None}
     return {"ok": False, "reason": f"Another service answered at this address (HTTP {response.status})."}
+
+
+def check_redirect(front: str, target: str) -> str | None:
+    """What is wrong with an address that should redirect to ``target``, or None. Its path has to be kept."""
+    connection = http.client.HTTPSConnection(front.removeprefix("https://"), timeout=8)
+    try:
+        connection.request("GET", "/join", headers={"User-Agent": "Memento-Check"})
+        response = connection.getresponse()
+        location = response.headers.get("location")
+    except OSError as exc:
+        return f"{front} does not answer ({type(exc).__name__})."
+    except http.client.HTTPException:
+        return f"{front} does not answer correctly."
+    finally:
+        connection.close()
+    if location == f"{target}/join":
+        return None
+    if location:
+        return f"{front} forwards to {location} instead of {target}/join."
+    return f"{front} does not forward to {target} (HTTP {response.status})."

@@ -430,8 +430,11 @@ export interface Hosting {
     state: string;
     url: string | null;
     error: string | null;
+    /** Something to do on the website of the provider before the tunnel can open */
+    action: { text: string; url: string } | null;
     log: string[];
   };
+  has_tailscale: boolean;
   has_tunnel_token: boolean;
   traffic: {
     requests: number;
@@ -480,8 +483,9 @@ export interface Settings {
     port: number;
     lan_address: string | null;
     lan_https: boolean;
-    tunnel: "quick" | "named";
+    tunnel: "quick" | "named" | "tailscale";
     tunnel_hostname: string | null;
+    link_address: string | null;
     custom_url: string | null;
     custom_bind_all: boolean;
     trusted_proxies: string[];

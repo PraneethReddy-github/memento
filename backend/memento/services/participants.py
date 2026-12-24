@@ -56,10 +56,8 @@ class Participants:
 
     def notice(self, event_id: str) -> dict[str, Any]:
         """The privacy notice as it applies right now, including how participants are connected."""
-        hosting = self._app.hosting
-        mode = hosting.active_mode or self._app.settings.current.hosting.mode
         event = self._app.events.get(event_id)
-        return notice.build(event["name"], self._app.events.policy(event_id), relayed=mode == "tunnel")
+        return notice.build(event["name"], self._app.events.policy(event_id), relay=self._app.hosting.relay)
 
     # -- invitations -----------------------------------------------------------------------------
 

@@ -10,7 +10,7 @@ from ..settings import EventPolicy
 NOTICE_VERSION = "2026-1"
 
 
-def build(event_name: str, policy: EventPolicy, *, relayed: bool = False) -> dict[str, Any]:
+def build(event_name: str, policy: EventPolicy, *, relay: str | None = None) -> dict[str, Any]:
     """Plain-language notice assembled from what this event really does."""
     general = [
         f"“{event_name}” is hosted on the organiser’s own computer. Photos, videos and your details are stored "
@@ -18,7 +18,13 @@ def build(event_name: str, policy: EventPolicy, *, relayed: bool = False) -> dic
         "The organiser can see your display name, when you were last active, and your uploads.",
         "You can leave the event and delete your details at any time from your profile.",
     ]
-    if relayed:
+    if relay == "Tailscale":
+        general.insert(
+            1,
+            "The connection to that computer runs through Tailscale. The data is encrypted all the way to the computer, "
+            "so Tailscale passes it on without being able to read it.",
+        )
+    if relay == "Cloudflare":
         general.insert(
             1,
             "The connection to that computer runs through Cloudflare. Cloudflare passes the data on and does not get a "

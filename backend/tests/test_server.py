@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import threading
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
@@ -231,3 +232,14 @@ def test_no_spelling_of_an_address_avoids_the_sign_in(server: Server, path: str)
         answer = stranger("GET", path, headers={"host": host})
         # At most the website, which this test does not install
         assert answer.status_code in (401, 421) or "website is not installed" in answer.text
+
+
+def test_other_devices_in_the_tailscale_network_do_not_reach_the_host(server: Server) -> None:
+    host = Host(server).set_up()
+    assert server.core
+    inside = TestClient(create_web_app(server), base_url="http://localhost:8480", client=("127.0.0.1", 5))
+    assert inside.get("/auth/state").status_code == 200
+    server.core.hosting.tailscale._thread = threading.Thread()  # as while sharing
+    assert inside.get("/auth/state").status_code == 403
+    assert host("GET", "/api/events").status_code == 200
+    server.core.hosting.tailscale._thread = None

@@ -56,8 +56,10 @@ class Hosting(Model):
     #: Preferred LAN address; None picks the address of the default route. In a container it has to be entered.
     lan_address: str | None = None
     lan_https: bool = False
-    tunnel: Literal["quick", "named"] = "quick"
+    tunnel: Literal["quick", "named", "tailscale"] = "quick"
     tunnel_hostname: str | None = None
+    #: With Tailscale: an address that redirects to the real one and is used in invitations instead.
+    link_address: str | None = None
     custom_url: str | None = None
     #: Custom mode: listen on all interfaces because the reverse proxy runs on another computer.
     custom_bind_all: bool = False
@@ -66,7 +68,7 @@ class Hosting(Model):
     max_connections: Annotated[int, Field(ge=4, le=2000)] = 200
     keep_awake: bool = True
 
-    @field_validator("custom_url")
+    @field_validator("custom_url", "link_address")
     @classmethod
     def _https_only(cls, value: str | None) -> str | None:
         if value is None or not value.strip():

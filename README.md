@@ -9,7 +9,8 @@ uploaded to a cloud service.
 - **Your computer is the server.** It runs in one container on Linux, Windows, macOS or a home server.
 - **You decide what is shared.** A guest sees nothing until you share a collection or confirm who they are.
 - **Faces are matched only with consent**, on your computer, and every guest can take the consent back.
-- **It works across networks.** In the same Wi-Fi, or from anywhere through an encrypted tunnel.
+- **It works across networks.** In the same Wi-Fi, or from anywhere through an encrypted tunnel, with a fixed
+  address if you like.
 
 ## Start
 
@@ -41,7 +42,7 @@ and start sharing again.
 | Document                                   | Contents                                                             |
 | ------------------------------------------ | -------------------------------------------------------------------- |
 | [Installation](docs/installation.md)       | Requirements, updates, backups, access from other devices, removal   |
-| [Networking](docs/networking.md)           | Wi-Fi, Cloudflare Tunnel, own domain, ports and firewalls            |
+| [Networking](docs/networking.md)           | Wi-Fi, Tailscale, Firebase address, Cloudflare, own domain           |
 | [Security and privacy](docs/security.md)   | What is encrypted, who can see what, consent, known limits           |
 | [Recognition models](docs/models.md)       | Which models are used, their licences and how often they are wrong   |
 | [Troubleshooting](docs/troubleshooting.md) | What to do when something does not work                              |
