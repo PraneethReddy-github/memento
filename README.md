@@ -48,4 +48,5 @@ and start sharing again.
 | [Architecture](docs/architecture.md)       | How the parts fit together                                           |
 | [Development](docs/development.md)         | Running from source, tests, building the image and the desktop shell |
 
-Software from others is listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+Memento is available under the [MIT License](LICENSE). Software from others keeps its own licence, listed in
+[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).

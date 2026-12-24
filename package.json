@@ -2,6 +2,7 @@
   "name": "memento",
   "version": "1.0.0",
   "private": true,
+  "license": "MIT",
   "description": "Bringing shared experiences and personal memories together, effortlessly.",
   "author": "P Praneeth Reddy",
   "type": "module",
