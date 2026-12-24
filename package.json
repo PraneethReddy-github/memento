@@ -14,6 +14,7 @@
   },
   "scripts": {
     "dev": "node scripts/dev.mjs",
+    "build:web": "npm run build -w @memento/portal && npm exec -w @memento/desktop -- vite build",
     "build": "npm run build -w @memento/portal && npm run build -w @memento/desktop",
     "typecheck": "tsc -p packages/ui && tsc -p apps/portal && tsc -p apps/desktop && tsc -p apps/desktop/tsconfig.node.json && tsc -p tsconfig.tools.json",
     "lint": "eslint . --max-warnings 0",

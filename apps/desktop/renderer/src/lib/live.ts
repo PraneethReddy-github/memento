@@ -26,6 +26,7 @@ function apply(topics: string[]): void {
 
 async function listen(signal: AbortSignal): Promise<void> {
   const answer = await fetch("/api/stream", { signal, headers: { accept: "text/event-stream" } });
+  if (answer.status === 401) location.reload();
   if (!answer.ok || !answer.body) throw new Error("no stream");
   const reader = answer.body.pipeThrough(new TextDecoderStream()).getReader();
   let buffer = "";

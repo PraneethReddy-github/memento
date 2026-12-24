@@ -1,0 +1,13 @@
+# Only what the image is built from
+*
+!package.json
+!package-lock.json
+!packages
+!apps
+!scripts
+!backend/memento
+!backend/requirements.lock
+!THIRD-PARTY-NOTICES.md
+**/node_modules
+**/dist
+**/__pycache__

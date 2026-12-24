@@ -6,6 +6,7 @@ import type { BackendState } from "../../electron/bridge";
 import { Commands } from "./components/Commands";
 import { DropTarget } from "./components/DropTarget";
 import { CreateEventDialog } from "./components/EventDialog";
+import { FolderPicker } from "./components/FolderPicker";
 import { ImportDialog } from "./components/ImportDialog";
 import { Sidebar } from "./components/Sidebar";
 import { useLiveUpdates } from "./lib/live";
@@ -28,6 +29,7 @@ import { QueuePage } from "./pages/Queue";
 import { SettingsPage } from "./pages/Settings";
 import { SetupPage } from "./pages/Setup";
 import { SharingPage } from "./pages/Sharing";
+import { ChoosePassword, SignIn } from "./pages/SignIn";
 import { SimilarPage } from "./pages/Similar";
 import { UploadsPage } from "./pages/Uploads";
 
@@ -38,6 +40,8 @@ export function App() {
     return window.memento.backend.onChange(setBackend);
   }, []);
   if (backend.state === "failed") return <Failed state={backend} />;
+  if (backend.state === "new") return <ChoosePassword />;
+  if (backend.state === "locked") return <SignIn />;
   if (backend.state !== "ready") return <Starting />;
   return <Ready />;
 }
@@ -111,6 +115,7 @@ function Ready() {
     return (
       <>
         <SetupPage settings={settings} />
+        <FolderPicker />
         <Toasts />
       </>
     );
@@ -146,9 +151,11 @@ function Ready() {
         <ImportDialog
           key={(dialog.paths ?? []).join()}
           {...(dialog.paths ? { paths: dialog.paths } : {})}
+          {...(dialog.files ? { files: dialog.files } : {})}
           {...(dialog.eventId ? { eventId: dialog.eventId } : {})}
         />
       )}
+      <FolderPicker />
       <Toasts />
     </div>
   );

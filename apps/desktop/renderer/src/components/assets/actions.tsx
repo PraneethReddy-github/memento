@@ -22,6 +22,7 @@ import { useMemo, useState } from "react";
 import { get, patch, post, queryClient } from "../../lib/api";
 import { useCategories, useCollections, useParticipants } from "../../lib/queries";
 import type { Asset, AssetDetail } from "../../lib/types";
+import { inBrowser } from "../../lib/web";
 import type { MenuEntry } from "../menu";
 import { ConfirmPurge, DateDialog, NewCollectionDialog, TagDialog } from "./dialogs";
 
@@ -203,19 +204,20 @@ export function useAssetActions(eventId: string | null, collection?: { id: strin
               `${items(ids.length)} added to the processing queue.`,
             ),
         },
-        single && {
-          label: "Show original file",
-          icon: <FolderOpen />,
-          run: () =>
-            void attempt(async () => {
-              const detail = await queryClient.fetchQuery({
-                queryKey: ["assets", "detail", single.id],
-                queryFn: () => get<AssetDetail>(`/api/assets/${single.id}`),
-              });
-              if (!(await window.memento.reveal(detail.file.path)))
-                throw new Error("The original file is not available. Connect the drive it is stored on.");
-            }),
-        },
+        !inBrowser &&
+          single && {
+            label: "Show original file",
+            icon: <FolderOpen />,
+            run: () =>
+              void attempt(async () => {
+                const detail = await queryClient.fetchQuery({
+                  queryKey: ["assets", "detail", single.id],
+                  queryFn: () => get<AssetDetail>(`/api/assets/${single.id}`),
+                });
+                if (!(await window.memento.reveal(detail.file.path)))
+                  throw new Error("The original file is not available. Connect the drive it is stored on.");
+              }),
+          },
         "-",
         { label: "Move to trash", icon: <Trash2 />, hint: "Del", danger: true, run: () => actions.trash(ids) },
       ];

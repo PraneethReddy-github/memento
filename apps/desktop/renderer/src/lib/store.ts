@@ -27,7 +27,11 @@ export const usePreferences = create<Preferences>()(
 );
 
 interface Dialogs {
-  open: { kind: "create-event" } | { kind: "import"; paths?: string[]; eventId?: string } | { kind: "commands" } | null;
+  open:
+    | { kind: "create-event" }
+    | { kind: "import"; paths?: string[]; files?: File[]; eventId?: string }
+    | { kind: "commands" }
+    | null;
   show: (dialog: Dialogs["open"]) => void;
 }
 

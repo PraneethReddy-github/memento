@@ -1,0 +1,32 @@
+# Start:   docker compose up -d --build
+# First    docker compose logs memento     shows the link to choose your password.
+# Update:  git pull, then the start command again. Your data stays in the volume "library".
+
+services:
+  memento:
+    build: .
+    image: memento
+    restart: unless-stopped
+    init: true
+    stop_grace_period: 40s
+    ports:
+      # Your own pages: only on this computer. See docs/installation.md to open them from other devices.
+      - "127.0.0.1:8480:8480"
+      # The pages of your guests in the same Wi-Fi. Nothing answers here until you start sharing.
+      - "8420:8420"
+    volumes:
+      - library:/data
+      # Put photos here to import them without the browser. Memento cannot change this folder.
+      - ./photos:/photos:ro
+      # Backups and exported events are written here.
+      - ./backups:/backups
+    # Memento needs no special rights, and gets none.
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pids_limit: 512
+
+volumes:
+  library:

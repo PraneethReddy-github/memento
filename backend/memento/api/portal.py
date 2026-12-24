@@ -16,7 +16,6 @@ import segno
 from fastapi import APIRouter, Depends, FastAPI, Header, Query, Request, Response
 from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
-from starlette.responses import HTMLResponse
 
 from .. import __version__
 from ..db import Row
@@ -24,7 +23,7 @@ from ..services.gallery import SECTIONS
 from ..services.participants import PinRequired
 from ..util import Forbidden, MementoError, NotFound, ensure_space, unlink_quietly
 from .errors import error, install
-from .files import MediaResponse, content_disposition
+from .files import MediaResponse, content_disposition, website
 from .ratelimit import RateLimiter
 
 if TYPE_CHECKING:
@@ -633,40 +632,11 @@ def create_portal_app(core: "App") -> FastAPI:
 
     # -- web app ---------------------------------------------------------------------------------
 
-    dist = core.portal_dist
-
     @api.get("/{path:path}", include_in_schema=False)
     def web(path: str) -> Response:
-        """Static files of the web app; every unknown path returns the app itself."""
         if path.startswith(("api/", "media/")):
             raise NotFound("Not found.")
-        if dist is None or not (dist / "index.html").is_file():
-            return HTMLResponse("<p>The participant website is not installed.</p>", 503)
-        if path:
-            target = (dist / path).resolve()
-            if dist.resolve() in target.parents and target.is_file():
-                mime = _STATIC.get(target.suffix)
-                if mime is None:
-                    raise NotFound("Not found.")
-                return MediaResponse(
-                    target, mime, cache_seconds=31_536_000 if path.startswith("assets/") else 0
-                )
-        return MediaResponse(dist / "index.html", "text/html; charset=utf-8")
+        return website(core.portal_dist, path)
 
     api.add_middleware(Gate, app=core)
     return api
-
-
-_STATIC = {
-    ".html": "text/html; charset=utf-8",
-    ".js": "text/javascript; charset=utf-8",
-    ".css": "text/css; charset=utf-8",
-    ".svg": "image/svg+xml",
-    ".png": "image/png",
-    ".ico": "image/x-icon",
-    ".webp": "image/webp",
-    ".woff2": "font/woff2",
-    ".webmanifest": "application/manifest+json",
-    ".json": "application/json",
-    ".txt": "text/plain; charset=utf-8",
-}

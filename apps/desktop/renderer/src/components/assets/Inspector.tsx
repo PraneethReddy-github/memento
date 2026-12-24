@@ -16,6 +16,7 @@ import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { post, useAction } from "../../lib/api";
 import type { Asset, AssetDetail, Face } from "../../lib/types";
+import { inBrowser } from "../../lib/web";
 import { Tip } from "../menu";
 import type { AssetActions } from "./actions";
 import { useDetail } from "./useDetail";
@@ -201,13 +202,15 @@ export function Details({
         <Entry name="Favorites">{a.favorites ? format.plural(a.favorites, "participant") : null}</Entry>
         <Entry name="Stored">
           {a.file.storage === "managed" ? "Copy in the library" : "Linked, not copied"}
-          <button
-            type="button"
-            className="mt-1 flex items-center gap-1 text-left font-medium text-accent-text hover:underline"
-            onClick={() => void window.memento.reveal(a.file.path)}
-          >
-            <FolderOpen className="size-3.5 shrink-0" /> Show file
-          </button>
+          {!inBrowser && (
+            <button
+              type="button"
+              className="mt-1 flex items-center gap-1 text-left font-medium text-accent-text hover:underline"
+              onClick={() => void window.memento.reveal(a.file.path)}
+            >
+              <FolderOpen className="size-3.5 shrink-0" /> Show file
+            </button>
+          )}
         </Entry>
       </dl>
     </div>

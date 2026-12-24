@@ -48,9 +48,12 @@ class App:
         key_protection: str = "keychain",
         models: Path | None = None,
         portal_dist: Path | None = None,
+        folders: list[Path] | None = None,
     ) -> None:
         self.paths = DataPaths(root, models_override=models)
         self.portal_dist = portal_dist
+        #: In a container: the only folders outside the data folder the host may use. None on a desktop.
+        self.folders = folders
         self.stopping = False
         self.paths.create()
         self._lock = InstanceLock(root / "memento.lock")
@@ -114,6 +117,17 @@ class App:
                 unlink_quietly(leftover)
         self.jobs.start()
         self.housekeeping.start()
+
+    def folder(self, value: str | Path) -> Path:
+        """A file or folder chosen by the host."""
+        path = Path(value)
+        if not path.is_absolute():
+            raise MementoError("Choose a folder on this computer.")
+        if self.folders is not None:
+            real = path.resolve()
+            if not any(real == own or own in real.parents for own in (f.resolve() for f in self.folders)):
+                raise MementoError("Choose one of the folders shared with Memento.")
+        return path
 
     def stop(self) -> None:
         if self.stopping:

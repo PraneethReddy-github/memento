@@ -118,8 +118,8 @@ class Housekeeping:
     # -- watched folders -------------------------------------------------------------------------
 
     def add_watch(self, event_id: str, path: str, mode: str) -> str:
-        folder = Path(path)
-        if not folder.is_absolute() or not folder.is_dir():
+        folder = self._app.folder(path)
+        if not folder.is_dir():
             raise MementoError("Choose an existing folder.")
         resolved = folder.resolve()
         for own in (self._app.paths.root.resolve(), self._app.paths.library.resolve()):

@@ -1,6 +1,8 @@
 import { ImageDown } from "lucide-react";
 import { useEffect, useState } from "react";
+import { filesIn } from "../lib/send";
 import { useDialogs } from "../lib/store";
+import { inBrowser } from "../lib/web";
 
 /** Files and folders dropped anywhere on the window open the import dialog. */
 export function DropTarget() {
@@ -23,6 +25,10 @@ export function DropTarget() {
       e.preventDefault();
       depth = 0;
       setOver(false);
+      if (inBrowser && e.dataTransfer) {
+        void filesIn(e.dataTransfer).then((found) => found.length && show({ kind: "import", files: found }));
+        return;
+      }
       const paths = [...(e.dataTransfer?.files ?? [])].map((f) => window.memento.pathOf(f)).filter(Boolean);
       if (paths.length) show({ kind: "import", paths });
     };

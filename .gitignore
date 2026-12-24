@@ -26,6 +26,10 @@ __pycache__/
 .env*
 !.env.example
 master.key
+master.json
+/photos/*
+/backups/*
+!.gitkeep
 
 # Tools and editors
 playwright-report/

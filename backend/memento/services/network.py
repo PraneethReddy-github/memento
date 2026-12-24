@@ -82,7 +82,16 @@ def port_free(host: str, port: int) -> bool:
     return True
 
 
-def ensure_certificate(folder: Path, addresses: list[str]) -> tuple[Path, Path, str]:
+def _alternative(name: str) -> Any:
+    from cryptography import x509
+
+    try:
+        return x509.IPAddress(ipaddress.ip_address(name))
+    except ValueError:
+        return x509.DNSName(name)
+
+
+def ensure_certificate(folder: Path, names: list[str]) -> tuple[Path, Path, str]:
     """Self-signed certificate for camera access inside a LAN. Returns certificate, key and fingerprint."""
     from cryptography import x509
     from cryptography.hazmat.primitives import hashes, serialization
@@ -90,12 +99,13 @@ def ensure_certificate(folder: Path, addresses: list[str]) -> tuple[Path, Path, 
     from cryptography.x509.oid import ExtendedKeyUsageOID, NameOID
 
     cert_path, key_path = folder / "lan-cert.pem", folder / "lan-key.pem"
-    wanted = {ipaddress.ip_address(a) for a in [*addresses, "127.0.0.1"]}
+    wanted = [_alternative(name) for name in sorted({*names, "127.0.0.1", "localhost"})]
     if cert_path.exists() and key_path.exists():
         cert = x509.load_pem_x509_certificate(cert_path.read_bytes())
-        names = cert.extensions.get_extension_for_class(x509.SubjectAlternativeName).value
-        current = set(names.get_values_for_type(x509.IPAddress))
-        if wanted <= current and cert.not_valid_after_utc > datetime.now(UTC) + timedelta(days=14):
+        current = cert.extensions.get_extension_for_class(x509.SubjectAlternativeName).value
+        if all(name in current for name in wanted) and cert.not_valid_after_utc > datetime.now(
+            UTC
+        ) + timedelta(days=14):
             return cert_path, key_path, _fingerprint(cert)
     key = ec.generate_private_key(ec.SECP256R1())
     subject = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "Memento on this computer")])
@@ -108,12 +118,7 @@ def ensure_certificate(folder: Path, addresses: list[str]) -> tuple[Path, Path, 
         .serial_number(x509.random_serial_number())
         .not_valid_before(now - timedelta(hours=1))
         .not_valid_after(now + timedelta(days=397))
-        .add_extension(
-            x509.SubjectAlternativeName(
-                [x509.DNSName("localhost"), *(x509.IPAddress(a) for a in sorted(wanted, key=str))]
-            ),
-            critical=False,
-        )
+        .add_extension(x509.SubjectAlternativeName(wanted), critical=False)
         .add_extension(x509.BasicConstraints(ca=False, path_length=None), critical=True)
         .add_extension(x509.ExtendedKeyUsage([ExtendedKeyUsageOID.SERVER_AUTH]), critical=False)
         .sign(key, hashes.SHA256())

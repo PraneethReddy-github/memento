@@ -22,6 +22,7 @@ import { NavLink } from "react-router";
 import { useHosting, useJobSummary, useOverview, useScope } from "../lib/queries";
 import { useDialogs, usePreferences } from "../lib/store";
 import { IconButton, Menu } from "./menu";
+import { Sending } from "./Sending";
 
 export const PAGES = [
   { to: "/", label: "Overview", icon: LayoutDashboard },
@@ -120,6 +121,7 @@ export function Sidebar() {
           </ul>
         ))}
       </nav>
+      <Sending />
       <SharingStatus />
     </aside>
   );

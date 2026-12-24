@@ -4,7 +4,9 @@ export type BackendState =
   | { state: "starting" }
   | { state: "ready" }
   | { state: "failed"; code: string; message: string; log: string }
-  | { state: "stopped" };
+  | { state: "stopped" }
+  /** Only in a browser: no password was chosen yet, or the host has to sign in. */
+  | { state: "new" | "locked" };
 
 export interface PickOptions {
   title: string;
@@ -12,7 +14,7 @@ export interface PickOptions {
 }
 
 export interface MementoBridge {
-  platform: "linux" | "win32" | "darwin";
+  platform: "linux" | "win32" | "darwin" | "web";
   version: string;
   backend: {
     current: () => Promise<BackendState>;

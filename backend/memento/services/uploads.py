@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import os
 import threading
-from collections.abc import AsyncIterator
+import time
+from collections.abc import AsyncIterator, Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -121,6 +123,84 @@ class Uploads:
         )
         return [_present(r) for r in rows]
 
+    @contextmanager
+    def _exclusive(self, key: str) -> Iterator[None]:
+        with self._guard:
+            if key in self._busy:
+                raise Conflict("Another chunk of this file is still being received.", code="upload_busy")
+            self._busy.add(key)
+        try:
+            yield
+        finally:
+            with self._guard:
+                self._busy.discard(key)
+
+    @staticmethod
+    async def _write(path: Path, offset: int, size: int, stream: AsyncIterator[bytes]) -> int:
+        """Add one chunk to a partial file and return how much of it is there now."""
+        from starlette.concurrency import run_in_threadpool
+
+        received = path.stat().st_size if path.exists() else 0
+        if offset != received:
+            raise Conflict(f"Continue at byte {received}.", code="wrong_offset")
+        total = 0
+        with path.open("ab") as handle:
+            async for chunk in stream:
+                total += len(chunk)
+                if total > CHUNK_LIMIT or received + total > size:
+                    handle.truncate(received)
+                    raise MementoError("The chunk is larger than announced.", code="too_large", status=413)
+                await run_in_threadpool(handle.write, chunk)
+        return received + total
+
+    # -- the host's own media, sent from a browser ----------------------------------------------------
+
+    def _host_file(self, event_id: str, key: str) -> Path:
+        return self._app.paths.uploads / "host" / f"{event_id}-{key}.part"
+
+    def host_received(self, event_id: str, key: str) -> int:
+        self._app.events.get(event_id)
+        path = self._host_file(event_id, key)
+        return path.stat().st_size if path.exists() else 0
+
+    async def host_append(
+        self,
+        event_id: str,
+        key: str,
+        name: str,
+        size: int,
+        modified: int | None,
+        offset: int,
+        stream: AsyncIterator[bytes],
+    ) -> Row:
+        """The key stands for the file, so that choosing it again after an interruption continues the transfer."""
+        from starlette.concurrency import run_in_threadpool
+
+        name = safe_filename(name)
+        event = await run_in_threadpool(self._app.events.get, event_id)
+        if event["status"] != "active":
+            raise MementoError("Restore the event from the archive before adding media.")
+        if formats.lookup(name) is None:
+            raise MementoError(f"“{name}” is not a supported photo or video.", code="unsupported", status=415)
+        path = self._host_file(event_id, key)
+        with self._exclusive(path.name):
+            if offset == 0:
+                path.parent.mkdir(parents=True, exist_ok=True)
+                await run_in_threadpool(ensure_space, path.parent, size)
+            done = await self._write(path, offset, size, stream)
+            if done < size:
+                return {"received": done, "outcome": None}
+            try:
+                outcome, _ = await run_in_threadpool(
+                    lambda: self._app.library.ingest(
+                        event_id, path, mode="move", source="host", name=name, modified_ms=modified
+                    )
+                )
+            finally:
+                unlink_quietly(path)
+        self._app.bus.publish("assets", "events")
+        return {"received": done, "outcome": outcome}
+
     async def append(self, person: Row, upload_id: str, offset: int, stream: AsyncIterator[bytes]) -> Row:
         """Write one chunk. The offset must match what was received, which makes retries harmless."""
         from starlette.concurrency import run_in_threadpool
@@ -129,34 +209,13 @@ class Uploads:
         await run_in_threadpool(self._policy, person)
         if row["state"] != "uploading":
             raise Conflict("This upload is already finished.", code="upload_finished")
-        with self._guard:
-            if upload_id in self._busy:
-                raise Conflict("Another chunk of this file is still being received.", code="upload_busy")
-            self._busy.add(upload_id)
-        try:
-            path = self._file(row)
-            received = path.stat().st_size if path.exists() else 0
-            if offset != received:
-                raise Conflict(f"Continue at byte {received}.", code="wrong_offset")
-            total = 0
-            with path.open("ab") as handle:
-                async for chunk in stream:
-                    total += len(chunk)
-                    if total > CHUNK_LIMIT or received + total > row["size"]:
-                        handle.truncate(received)
-                        raise MementoError(
-                            "The chunk is larger than announced.", code="too_large", status=413
-                        )
-                    await run_in_threadpool(handle.write, chunk)
-            done = received + total
+        with self._exclusive(upload_id):
+            done = await self._write(self._file(row), offset, row["size"], stream)
             await run_in_threadpool(
                 self._db.execute,
                 "UPDATE uploads SET received = ?, updated_at = ? WHERE id = ?",
                 (done, now_ms(), upload_id),
             )
-        finally:
-            with self._guard:
-                self._busy.discard(upload_id)
         return {"id": upload_id, "received": done, "complete": done == row["size"]}
 
     def finish(self, person: Row, upload_id: str) -> Row:
@@ -222,6 +281,9 @@ class Uploads:
 
     def cleanup(self) -> None:
         """Abandoned transfers must not hold disk space or quota forever."""
+        for path in (self._app.paths.uploads / "host").glob("*.part"):
+            if path.stat().st_mtime < time.time() - STALE_MS / 1000:
+                unlink_quietly(path)
         for row in self._db.all(
             "SELECT * FROM uploads WHERE state = 'uploading' AND updated_at < ?", (now_ms() - STALE_MS,)
         ):

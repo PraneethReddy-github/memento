@@ -31,6 +31,7 @@ import { TextSetting } from "../components/TextSetting";
 import { get, patch, post, queryClient, useAction } from "../lib/api";
 import { useSettings, useStatus } from "../lib/queries";
 import type { Capabilities, Job, Settings, Status } from "../lib/types";
+import { authenticate, inBrowser, signOut } from "../lib/web";
 
 const TABS = [
   { key: "general", label: "General" },
@@ -171,13 +172,17 @@ function Library({ settings, save }: Part<"library">) {
             <p className="text-ink-3">{status && `${format.bytes(status.library_free_bytes)} free`}</p>
           </div>
           <span className="flex shrink-0 gap-2">
-            <Button
-              icon={<FolderOpen className="size-4" />}
-              onClick={() => status && void window.memento.reveal(status.library_folder)}
-            >
-              Open
-            </Button>
-            <Button onClick={() => void choose()}>Change…</Button>
+            {!inBrowser && (
+              <>
+                <Button
+                  icon={<FolderOpen className="size-4" />}
+                  onClick={() => status && void window.memento.reveal(status.library_folder)}
+                >
+                  Open
+                </Button>
+                <Button onClick={() => void choose()}>Change…</Button>
+              </>
+            )}
           </span>
         </div>
         <Field
@@ -356,19 +361,80 @@ function Processing({ settings, save }: Part<"processing">) {
   );
 }
 
+function Password() {
+  const [password, setPassword] = useState("");
+  const [next, setNext] = useState("");
+  const change = useAction(() => authenticate("password", { password, new_password: next }), {
+    onSuccess: () => {
+      setPassword("");
+      setNext("");
+      toast.good("The password was changed. Other browsers have to sign in again.");
+    },
+  });
+  const leave = useAction(signOut);
+  return (
+    <Section
+      title="Password"
+      hint="It opens this page and unlocks face data after a restart. Signing out closes only this page: sharing goes on."
+      actions={
+        <Button size="sm" busy={leave.isPending} onClick={() => leave.mutate()}>
+          Sign out
+        </Button>
+      }
+    >
+      <form
+        className="grid grid-cols-[1fr_1fr_auto] items-start gap-4"
+        onSubmit={(e) => {
+          e.preventDefault();
+          change.mutate();
+        }}
+      >
+        <Field label="Current password">
+          {(p) => (
+            <Input
+              {...p}
+              type="password"
+              autoComplete="current-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+            />
+          )}
+        </Field>
+        <Field label="New password" hint="At least 10 characters.">
+          {(p) => (
+            <Input
+              {...p}
+              type="password"
+              autoComplete="new-password"
+              value={next}
+              onChange={(e) => setNext(e.target.value)}
+            />
+          )}
+        </Field>
+        <Button type="submit" className="mt-6.5" busy={change.isPending} disabled={!password || next.length < 10}>
+          Change
+        </Button>
+      </form>
+    </Section>
+  );
+}
+
 function Privacy({ settings, save }: Part<"privacy">) {
   const p = settings.privacy;
   const { data: status } = useStatus();
   return (
     <>
+      {inBrowser && <Password />}
       <Section title="On this computer">
         <div className="grid gap-5">
           <p className="leading-relaxed text-ink-2">
             Memento sends no usage data and has no account. Face profiles and reference photos are encrypted, and the
             key is{" "}
-            {status?.key_protection === "keychain"
-              ? "stored in your system keychain."
-              : "kept in a file only your user account can read, because no system keychain was found."}
+            {status?.key_protection === "password"
+              ? "locked with your password. Photos and videos themselves are not encrypted: turn on the disk encryption of this computer to protect them if it is lost."
+              : status?.key_protection === "keychain"
+                ? "stored in your system keychain."
+                : "kept in a file only your user account can read, because no system keychain was found."}
           </p>
           <Switch
             label="Online map"
@@ -509,7 +575,12 @@ function CreateBackup({
       }
     >
       <div className="grid gap-4">
-        <Field label="Folder" hint="An external drive is a good place.">
+        <Field
+          label="Folder"
+          hint={
+            inBrowser ? "Copy the finished file to another drive afterwards." : "An external drive is a good place."
+          }
+        >
           {(p) => (
             <div className="flex gap-2">
               <Input {...p} readOnly value={folder} placeholder="Not chosen" onClick={() => void choose()} />
@@ -637,7 +708,7 @@ function About() {
     ["Version", status?.version],
     ["Data folder", status?.data_folder],
     ["FFmpeg", status?.ffmpeg ?? "Not found"],
-    ["System", window.memento.platform],
+    ["System", inBrowser ? "Container" : window.memento.platform],
   ];
   return (
     <>
@@ -651,7 +722,9 @@ function About() {
           ))}
         </dl>
         <div className="mt-5 flex flex-wrap gap-2">
-          <Button onClick={() => status && void window.memento.reveal(status.data_folder)}>Open data folder</Button>
+          {!inBrowser && (
+            <Button onClick={() => status && void window.memento.reveal(status.data_folder)}>Open data folder</Button>
+          )}
           <Button onClick={() => void window.memento.openLogs()}>Open logs</Button>
           <Button icon={<ScrollText className="size-4" />} onClick={() => void show()}>
             Licences

@@ -1,15 +1,25 @@
 import { Button, Check, cx, Dialog, Field, format, Note, Segmented, Select, toast } from "@memento/ui";
 import { useQuery } from "@tanstack/react-query";
-import { Camera, File, Folder, HardDrive, Info, X } from "lucide-react";
-import { useState } from "react";
+import { Camera, File, Folder, HardDrive, Info, Server, X } from "lucide-react";
+import { useState, type ReactNode } from "react";
 import { useNavigate } from "react-router";
 import { get, post, useAction } from "../lib/api";
 import { useEvents, useScope, useSettings } from "../lib/queries";
+import { send } from "../lib/send";
 import { useDialogs } from "../lib/store";
 import type { Volume } from "../lib/types";
+import { inBrowser } from "../lib/web";
 
 /** Choose what to import, for which event, and whether files are copied or only linked. */
-export function ImportDialog({ paths: initial = [], eventId }: { paths?: string[]; eventId?: string }) {
+export function ImportDialog({
+  paths: initial = [],
+  files: dropped = [],
+  eventId,
+}: {
+  paths?: string[];
+  files?: File[];
+  eventId?: string;
+}) {
   const close = useDialogs((s) => s.show);
   const show = close;
   const scope = useScope();
@@ -19,6 +29,7 @@ export function ImportDialog({ paths: initial = [], eventId }: { paths?: string[
   const active = events.filter((e) => e.status === "active");
   const [event, setEvent] = useState(eventId ?? scope.eventId ?? (active.length === 1 ? active[0]!.id : ""));
   const [paths, setPaths] = useState(initial);
+  const [files, setFiles] = useState(dropped);
   const [chosenMode, setMode] = useState<"copy" | "reference" | null>(null);
   const [watch, setWatch] = useState(false);
   const mode = chosenMode ?? settings?.library.default_mode ?? "copy";
@@ -34,15 +45,18 @@ export function ImportDialog({ paths: initial = [], eventId }: { paths?: string[
 
   const start = useAction(
     async () => {
+      if (files.length) send(files, event);
+      if (!paths.length) return;
       await post(`/api/events/${event}/imports`, { paths, mode });
       if (watch) for (const path of paths) await post(`/api/events/${event}/watches`, { path, mode });
     },
     {
       onSuccess: () => {
-        toast.good("Import started. You can keep working while it runs.", {
-          label: "Show progress",
-          run: () => void navigate("/queue"),
-        });
+        if (paths.length)
+          toast.good("Import started. You can keep working while it runs.", {
+            label: "Show progress",
+            run: () => void navigate("/queue"),
+          });
         close(null);
       },
     },
@@ -65,7 +79,7 @@ export function ImportDialog({ paths: initial = [], eventId }: { paths?: string[
           <Button onClick={() => close(null)}>Cancel</Button>
           <Button
             variant="primary"
-            disabled={!event || paths.length === 0}
+            disabled={!event || (paths.length === 0 && files.length === 0)}
             busy={start.isPending}
             onClick={() => start.mutate()}
           >
@@ -96,12 +110,33 @@ export function ImportDialog({ paths: initial = [], eventId }: { paths?: string[
         <div className="grid gap-2">
           <span className="font-medium">Source</span>
           <div className="flex flex-wrap gap-2">
-            <Button icon={<Folder className="size-4" />} onClick={() => void pick("folder")}>
-              Choose folders…
-            </Button>
-            <Button icon={<File className="size-4" />} onClick={() => void pick("media")}>
-              Choose files…
-            </Button>
+            {inBrowser && (
+              <>
+                <FileButton icon={<File className="size-4" />} onChoose={(more) => setFiles((f) => [...f, ...more])}>
+                  Choose files…
+                </FileButton>
+                <FileButton
+                  folder
+                  icon={<Folder className="size-4" />}
+                  onChoose={(more) => setFiles((f) => [...f, ...more])}
+                >
+                  Choose a folder…
+                </FileButton>
+                <Button icon={<Server className="size-4" />} onClick={() => void pick("folder")}>
+                  Folder on the server…
+                </Button>
+              </>
+            )}
+            {!inBrowser && (
+              <>
+                <Button icon={<Folder className="size-4" />} onClick={() => void pick("folder")}>
+                  Choose folders…
+                </Button>
+                <Button icon={<File className="size-4" />} onClick={() => void pick("media")}>
+                  Choose files…
+                </Button>
+              </>
+            )}
             {volumes.map((v) => (
               <Button
                 key={v.path}
@@ -113,6 +148,22 @@ export function ImportDialog({ paths: initial = [], eventId }: { paths?: string[
               </Button>
             ))}
           </div>
+          {files.length > 0 && (
+            <p className="mt-1 flex items-center gap-2 rounded-md border border-line py-1 pl-2.5 pr-1">
+              <span className="flex-1">
+                {format.plural(files.length, "file")} from this device,{" "}
+                {format.bytes(files.reduce((sum, f) => sum + f.size, 0))}
+              </span>
+              <button
+                type="button"
+                aria-label="Remove the files from this device"
+                onClick={() => setFiles([])}
+                className="grid size-6 place-items-center rounded text-ink-3 hover:bg-hover hover:text-ink"
+              >
+                <X className="size-3.5" />
+              </button>
+            </p>
+          )}
           {paths.length > 0 ? (
             <ul className="mt-1 max-h-40 divide-y divide-line overflow-y-auto rounded-md border border-line">
               {paths.map((path) => (
@@ -132,39 +183,73 @@ export function ImportDialog({ paths: initial = [], eventId }: { paths?: string[
               ))}
             </ul>
           ) : (
-            <p className="text-ink-3">
-              Folders are searched including everything inside them. You can also drop files onto the window.
-            </p>
+            !files.length && (
+              <p className="text-ink-3">
+                Folders are searched including everything inside them. You can also drop files onto the window.
+              </p>
+            )
           )}
         </div>
 
-        <Field
-          label="Original files"
-          hint={
-            mode === "copy"
-              ? "Memento keeps its own copy. The originals are never changed, and the source can be removed afterwards."
-              : "Files stay where they are and are only read. If the drive is disconnected, previews still work but originals cannot be downloaded."
-          }
-        >
-          {() => (
-            <Segmented
+        {(!inBrowser || paths.length > 0) && (
+          <>
+            <Field
               label="Original files"
-              value={mode}
-              onChange={setMode}
-              options={[
-                { value: "copy", label: "Copy into the library" },
-                { value: "reference", label: "Leave in place" },
-              ]}
-            />
-          )}
-        </Field>
-        <div className={cx(paths.length === 0 && "opacity-50")}>
-          <Check checked={watch} disabled={paths.length === 0} onChange={setWatch}>
-            Keep watching these folders
-            <span className="block text-ink-3">New files are added automatically while Memento is running.</span>
-          </Check>
-        </div>
+              hint={
+                mode === "copy"
+                  ? "Memento keeps its own copy. The originals are never changed, and the source can be removed afterwards."
+                  : "Files stay where they are and are only read. If the drive is disconnected, previews still work but originals cannot be downloaded."
+              }
+            >
+              {() => (
+                <Segmented
+                  label="Original files"
+                  value={mode}
+                  onChange={setMode}
+                  options={[
+                    { value: "copy", label: "Copy into the library" },
+                    { value: "reference", label: "Leave in place" },
+                  ]}
+                />
+              )}
+            </Field>
+            <div className={cx(paths.length === 0 && "opacity-50")}>
+              <Check checked={watch} disabled={paths.length === 0} onChange={setWatch}>
+                Keep watching these folders
+                <span className="block text-ink-3">New files are added automatically while Memento is running.</span>
+              </Check>
+            </div>
+          </>
+        )}
       </div>
     </Dialog>
+  );
+}
+
+/** Opens the file dialog of the browser. */
+function FileButton({
+  folder = false,
+  icon,
+  onChoose,
+  children,
+}: {
+  folder?: boolean;
+  icon: ReactNode;
+  onChoose: (files: File[]) => void;
+  children: ReactNode;
+}) {
+  const choose = (): void => {
+    const input = document.createElement("input");
+    input.type = "file";
+    input.multiple = true;
+    input.webkitdirectory = folder;
+    // Files the system hides, such as .DS_Store, are never media.
+    input.onchange = () => onChoose([...(input.files ?? [])].filter((f) => !f.name.startsWith(".")));
+    input.click();
+  };
+  return (
+    <Button icon={icon} onClick={choose}>
+      {children}
+    </Button>
   );
 }

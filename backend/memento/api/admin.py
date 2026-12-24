@@ -15,15 +15,16 @@ import anyio
 import psutil
 import segno
 from fastapi import APIRouter, FastAPI, Query, Request, Response
+from fastapi import Path as PathParam
 from pydantic import BaseModel, ConfigDict, Field
 from starlette.responses import StreamingResponse
 
 from .. import __version__
 from ..db import Row
-from ..media import video
+from ..media import formats, video
 from ..ml import models as model_store
 from ..settings import EventPolicy
-from ..util import MementoError, NotFound, free_bytes, now_ms, safe_filename
+from ..util import Forbidden, MementoError, NotFound, free_bytes, now_ms, safe_filename
 from .errors import error, install
 from .files import MediaResponse
 
@@ -245,11 +246,7 @@ class RestoreBody(BaseModel):
     passphrase: str
 
 
-def _absolute(value: str) -> Path:
-    path = Path(value)
-    if not path.is_absolute():
-        raise MementoError("Choose a folder on this computer.")
-    return path
+FileKey = Annotated[str, PathParam(pattern=r"^[0-9a-f]{32}$")]
 
 
 def create_admin_app(core: App, token: str, port: int) -> FastAPI:
@@ -397,7 +394,7 @@ def create_admin_app(core: App, token: str, port: int) -> FastAPI:
                     "The library folder can only be changed while it is empty. Use a backup to move a library."
                 )
             if new_library:
-                folder = _absolute(new_library)
+                folder = core.folder(new_library)
                 try:
                     folder.mkdir(parents=True, exist_ok=True)
                     probe = folder / ".memento-write-test"
@@ -449,7 +446,7 @@ def create_admin_app(core: App, token: str, port: int) -> FastAPI:
 
     @r.post("/models/import")
     def import_models(body: PathBody) -> dict[str, Any]:
-        found = core.models.import_folder(_absolute(body.path))
+        found = core.models.import_folder(core.folder(body.path))
         if not found:
             raise MementoError("The folder contains no matching model files.")
         for key in ("faces", "scenes"):
@@ -458,10 +455,48 @@ def create_admin_app(core: App, token: str, port: int) -> FastAPI:
         core.bus.publish("models")
         return {"imported": found}
 
+    @r.get("/folders")
+    def folders(
+        path: str | None = None, files: Literal["none", "media", "backup"] = "none"
+    ) -> dict[str, Any]:
+        """Contents of the folders shared with a container. The desktop app uses the dialogs of the system."""
+        if path is None:
+            found = core.folders or []
+            return {
+                "path": None,
+                "parent": None,
+                "folders": [str(f) for f in found if f.is_dir()],
+                "files": [],
+            }
+        if core.folders is None:
+            raise Forbidden("Only available in a container.")
+        folder = core.folder(path)
+        inner, shown = [], []
+        try:
+            for item in sorted(folder.iterdir(), key=lambda p: p.name.lower()):
+                if item.name.startswith("."):
+                    continue
+                if item.is_dir():
+                    inner.append(str(item))
+                elif (files == "media" and formats.lookup(item.name)) or (
+                    files == "backup" and item.suffix == ".memento"
+                ):
+                    shown.append(str(item))
+        except OSError as exc:
+            raise MementoError("This folder cannot be read.") from exc
+        return {
+            "path": str(folder),
+            "parent": None if folder in core.folders else str(folder.parent),
+            "folders": inner[:2000],
+            "files": shown[:2000],
+        }
+
     @r.get("/volumes")
     def volumes() -> list[dict[str, Any]]:
         """External drives and memory cards; a DCIM folder marks camera media."""
-        out = []
+        out: list[dict[str, Any]] = []
+        if core.folders is not None:
+            return out
         for part in psutil.disk_partitions(all=False):
             mount = Path(part.mountpoint)
             external = "removable" in part.opts or any(
@@ -531,7 +566,7 @@ def create_admin_app(core: App, token: str, port: int) -> FastAPI:
 
     @r.post("/events/{event_id}/export")
     def export(event_id: str, body: PathBody) -> dict[str, Any]:
-        destination = _absolute(body.path)
+        destination = core.folder(body.path)
         if not destination.is_dir():
             raise MementoError("Choose an existing folder.")
         core.events.get(event_id)
@@ -565,6 +600,23 @@ def create_admin_app(core: App, token: str, port: int) -> FastAPI:
     @r.post("/events/{event_id}/imports")
     def start_import(event_id: str, body: ImportBody) -> dict[str, str]:
         return {"id": core.library.start_import(event_id, body.paths, body.mode)}
+
+    @r.get("/events/{event_id}/files/{key}")
+    def sent_bytes(event_id: str, key: FileKey) -> dict[str, int]:
+        return {"received": core.uploads.host_received(event_id, key)}
+
+    @r.put("/events/{event_id}/files/{key}")
+    async def send_file(
+        event_id: str,
+        key: FileKey,
+        request: Request,
+        name: Annotated[str, Query(max_length=300)],
+        size: Annotated[int, Query(gt=0)],
+        offset: Annotated[int, Query(ge=0)],
+        modified: int | None = None,
+    ) -> dict[str, Any]:
+        """Media the host sends from a browser, in pieces. The answer to the last piece says what became of it."""
+        return await core.uploads.host_append(event_id, key, name, size, modified, offset, request.stream())
 
     @r.get("/imports")
     def imports(event_id: str | None = None) -> list[Row]:
@@ -1023,7 +1075,7 @@ def create_admin_app(core: App, token: str, port: int) -> FastAPI:
     def backup(body: BackupBody) -> dict[str, Any]:
         from datetime import datetime
 
-        folder = _absolute(body.folder)
+        folder = core.folder(body.folder)
         if not folder.is_dir():
             raise MementoError("Choose an existing folder.")
         target = folder / safe_filename(f"Memento backup {datetime.now():%Y-%m-%d %H%M}.memento")
@@ -1040,11 +1092,11 @@ def create_admin_app(core: App, token: str, port: int) -> FastAPI:
 
     @r.post("/backup/inspect")
     def inspect_backup(body: PathBody) -> dict[str, Any]:
-        return core.backups.inspect(_absolute(body.path))
+        return core.backups.inspect(core.folder(body.path))
 
     @r.post("/backup/restore")
     def restore_backup(body: RestoreBody) -> dict[str, bool]:
-        core.backups.stage_restore(_absolute(body.path), body.passphrase)
+        core.backups.stage_restore(core.folder(body.path), body.passphrase)
         return {"restart_required": True}
 
     api.include_router(r)

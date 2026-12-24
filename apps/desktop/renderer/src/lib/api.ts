@@ -17,8 +17,14 @@ export async function call<T>(method: string, path: string, body?: unknown, sign
   const answer = await fetch(path, {
     method,
     ...(signal ? { signal } : {}),
-    ...(body === undefined ? {} : { body: JSON.stringify(body), headers: { "content-type": "application/json" } }),
+    ...(body === undefined
+      ? {}
+      : body instanceof ArrayBuffer
+        ? { body }
+        : { body: JSON.stringify(body), headers: { "content-type": "application/json" } }),
   });
+  // Only in a browser: the session ended, and the page starts again with the sign-in form.
+  if (answer.status === 401) location.reload();
   if (!answer.ok) {
     const failure = (await answer.json().catch(() => null)) as { error?: { code: string; message: string } } | null;
     throw new ApiError(

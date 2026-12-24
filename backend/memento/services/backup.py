@@ -32,7 +32,7 @@ class BackupError(MementoError):
 
 
 def _encrypt_stream(key: bytes, src: BinaryIO, dst: BinaryIO) -> None:
-    """Chunked AES-GCM. Index and end marker are authenticated, so truncation and reordering are detected."""
+    """Encrypted in chunks. Index and end marker are authenticated, so truncation and reordering are detected."""
     index = 0
     chunk = src.read(_CHUNK)
     while True:
@@ -284,8 +284,8 @@ def apply_staged_restore(paths: DataPaths) -> bool:
     if paths.secure.exists():
         (keep / "secure").mkdir()
         for path in paths.secure.iterdir():
-            # The key of this computer stays, whether kept in a file or wrapped by the desktop app's keychain.
-            if path.name not in ("master.key", "master.safe"):
+            # The key of this computer stays, whether locked by a password, a keychain or kept in a file.
+            if path.name not in ("master.json", "master.key", "master.safe"):
                 path.replace(keep / "secure" / path.name)
     paths.secure.mkdir(exist_ok=True)
     if (staged / "secure").is_dir():

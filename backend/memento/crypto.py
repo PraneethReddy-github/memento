@@ -2,15 +2,17 @@
 
 Key hierarchy
     master key (32 bytes)
-        Kept by the operating system keychain through Electron ``safeStorage`` and handed to this process
-        over stdin. Without a keychain it lives in ``secure/master.key`` (mode 0600).
+        In a container it is stored encrypted with a key made from the host's password by Argon2id, see
+        ``lock_master``. The desktop app keeps it in the operating system keychain and hands it over on
+        stdin; without a keychain it lives in ``secure/master.key`` (mode 0600).
     event key (32 bytes, random per event)
         Stored in ``events.wrapped_key``, encrypted with the master key. Every embedding, face crop and
         reference image of an event is encrypted with its event key. Deleting the event deletes the wrapped
         key, which makes stray copies of the ciphertext in old database pages or file blocks unreadable.
 
-All ciphertexts are AES-256-GCM as ``nonce (12) || ciphertext || tag (16)`` with a context string as
-associated data, so a blob cannot be moved to another row without detection.
+All ciphertexts are ChaCha20-Poly1305 as ``nonce (12) || ciphertext || tag (16)`` with a context string as
+associated data, so a blob cannot be moved to another row without detection. It is as strong as AES-256-GCM and
+also fast and free of timing leaks on processors without AES instructions, such as the Raspberry Pi 4.
 """
 
 from __future__ import annotations
@@ -18,6 +20,7 @@ from __future__ import annotations
 import base64
 import hashlib
 import hmac
+import json
 import os
 import secrets
 import threading
@@ -25,9 +28,9 @@ from pathlib import Path
 
 from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives import hashes
-from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+from cryptography.hazmat.primitives.ciphers.aead import ChaCha20Poly1305
+from cryptography.hazmat.primitives.kdf.argon2 import Argon2id
 from cryptography.hazmat.primitives.kdf.hkdf import HKDF
-from cryptography.hazmat.primitives.kdf.scrypt import Scrypt
 
 from .util import MementoError, write_private
 
@@ -39,12 +42,12 @@ class KeyError_(MementoError):
 
 def encrypt(key: bytes, data: bytes, context: str) -> bytes:
     nonce = os.urandom(12)
-    return nonce + AESGCM(key).encrypt(nonce, data, context.encode())
+    return nonce + ChaCha20Poly1305(key).encrypt(nonce, data, context.encode())
 
 
 def decrypt(key: bytes, blob: bytes, context: str) -> bytes:
     try:
-        return AESGCM(key).decrypt(blob[:12], blob[12:], context.encode())
+        return ChaCha20Poly1305(key).decrypt(blob[:12], blob[12:], context.encode())
     except (InvalidTag, ValueError) as exc:
         raise KeyError_("Encrypted data could not be read with the current key.") from exc
 
@@ -54,7 +57,23 @@ def derive(key: bytes, purpose: str) -> bytes:
 
 
 def passphrase_key(passphrase: str, salt: bytes) -> bytes:
-    return Scrypt(salt=salt, length=32, n=2**16, r=8, p=1).derive(passphrase.encode("utf-8"))
+    """Every guess costs 256 MiB of memory, which makes guessing on graphics cards slow and expensive."""
+    kdf = Argon2id(salt=salt, length=32, iterations=3, lanes=4, memory_cost=256 * 1024)
+    return kdf.derive(passphrase.encode("utf-8"))
+
+
+def lock_master(master: bytes, password: str) -> str:
+    salt = os.urandom(16)
+    sealed = encrypt(passphrase_key(password, salt), master, "master")
+    return json.dumps(
+        {"version": 1, "salt": base64.b64encode(salt).decode(), "key": base64.b64encode(sealed).decode()}
+    )
+
+
+def unlock_master(slot: str, password: str) -> bytes:
+    stored = json.loads(slot)
+    key = passphrase_key(password, base64.b64decode(stored["salt"]))
+    return decrypt(key, base64.b64decode(stored["key"]), "master")
 
 
 def token_hash(token: str) -> str:
@@ -84,7 +103,7 @@ class Keyring:
         if len(master) != 32:
             raise KeyError_("The master key must be 32 bytes long.")
         self._master = master
-        #: ``keychain`` or ``file``; shown to the host in Settings.
+        #: ``password``, ``keychain`` or ``file``; shown to the host in Settings.
         self.protection = protection
         self._wrap = derive(master, "event-keys")
         self.secrets = derive(master, "secrets")

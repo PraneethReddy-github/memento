@@ -543,7 +543,7 @@ export interface Status {
   version: string;
   data_folder: string;
   library_folder: string;
-  key_protection: "keychain" | "file";
+  key_protection: "password" | "keychain" | "file";
   restored: boolean;
   ffmpeg: string | null;
   ffprobe: string | null;

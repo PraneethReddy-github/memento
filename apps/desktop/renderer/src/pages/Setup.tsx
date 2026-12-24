@@ -7,6 +7,7 @@ import { get, patch, useAction } from "../lib/api";
 import { useModels, useStatus } from "../lib/queries";
 import { useDialogs } from "../lib/store";
 import type { Capabilities, Settings } from "../lib/types";
+import { inBrowser } from "../lib/web";
 
 const STEPS = ["Welcome", "Storage", "Recognition"] as const;
 
@@ -123,8 +124,9 @@ function Storage({ settings }: { settings: Settings }) {
     <>
       <Title>Where your photos are kept</Title>
       <Lead>
-        Imported photos and videos are copied here unless you choose to leave them in place. An external drive works
-        too, as long as it stays connected.
+        {inBrowser
+          ? "Imported photos and videos are copied into the storage of the container. It survives restarts and updates. Make a backup from time to time."
+          : "Imported photos and videos are copied here unless you choose to leave them in place. An external drive works too, as long as it stays connected."}
       </Lead>
       <div className="flex items-center gap-3 rounded-lg border border-line bg-raised p-3.5">
         <HardDrive className="size-5 shrink-0 text-ink-3" />
@@ -137,9 +139,11 @@ function Storage({ settings }: { settings: Settings }) {
             {low && ". That is little for a photo library."}
           </p>
         </div>
-        <Button icon={<FolderOpen className="size-4" />} busy={change.isPending} onClick={() => void choose()}>
-          Change…
-        </Button>
+        {!inBrowser && (
+          <Button icon={<FolderOpen className="size-4" />} busy={change.isPending} onClick={() => void choose()}>
+            Change…
+          </Button>
+        )}
         {settings.library.path && <Button onClick={() => change.mutate(null)}>Use default</Button>}
       </div>
       <div className="grid gap-2">
@@ -154,9 +158,11 @@ function Storage({ settings }: { settings: Settings }) {
             {status?.ffmpeg ? `FFmpeg ${status.ffmpeg}` : "FFmpeg is missing. Photos work, videos cannot be processed."}
           </Part>
           <Part name="Protection of face data" ok loading={!status} soft={status?.key_protection === "file"}>
-            {status?.key_protection === "keychain"
-              ? "Encrypted. The key is stored in your system keychain."
-              : "Encrypted. No system keychain was found, so the key is kept in a file only your user account can read."}
+            {status?.key_protection === "password"
+              ? "Encrypted with ChaCha20-Poly1305. Only your password opens the key."
+              : status?.key_protection === "keychain"
+                ? "Encrypted. The key is stored in your system keychain."
+                : "Encrypted. No system keychain was found, so the key is kept in a file only your user account can read."}
           </Part>
         </ul>
       </div>

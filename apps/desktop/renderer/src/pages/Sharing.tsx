@@ -22,6 +22,7 @@ import { get, patch, post, put, queryClient, useAction } from "../lib/api";
 import { useHosting, useScope, useSettings } from "../lib/queries";
 import { usePreferences } from "../lib/store";
 import type { Diagnosis, Hosting, Settings } from "../lib/types";
+import { inBrowser } from "../lib/web";
 
 type Config = Settings["hosting"];
 type Mode = Config["mode"];
@@ -238,7 +239,7 @@ type Save = (values: Partial<Config>) => void;
 const Port = ({ config, save }: { config: Config; save: Save }) => (
   <TextSetting
     label="Port"
-    hint="Change it only if another program uses this one."
+    hint={inBrowser ? "Has to match the port in compose.yaml." : "Change it only if another program uses this one."}
     type="number"
     className="w-28"
     value={String(config.port)}
@@ -250,29 +251,39 @@ function Lan({ config, hosting, save }: { config: Config; hosting: Hosting; save
   return (
     <>
       <div className="grid grid-cols-2 gap-4">
-        <Field label="Address of this computer" hint="Choose the network your guests are in.">
-          {(p) => (
-            <Select
-              {...p}
-              value={config.lan_address ?? ""}
-              onChange={(e) => save({ lan_address: e.target.value || null })}
-            >
-              <option value="">Automatic{hosting.addresses[0] && ` (${hosting.addresses[0].address})`}</option>
-              {hosting.addresses.map((a) => (
-                <option key={a.address} value={a.address}>
-                  {a.address} ({a.interface}
-                  {a.virtual && ", virtual"})
-                </option>
-              ))}
-              {config.lan_address && !hosting.addresses.some((a) => a.address === config.lan_address) && (
-                <option value={config.lan_address}>{config.lan_address} (not connected)</option>
-              )}
-            </Select>
-          )}
-        </Field>
+        {inBrowser ? (
+          <TextSetting
+            label="Address of the computer Memento runs on"
+            hint="Its address in your Wi-Fi, shown in the network settings of that computer. Ask your router to keep it the same, or links stop working."
+            placeholder="192.168.1.20"
+            value={config.lan_address ?? ""}
+            onSave={(v) => save({ lan_address: v || null })}
+          />
+        ) : (
+          <Field label="Address of this computer" hint="Choose the network your guests are in.">
+            {(p) => (
+              <Select
+                {...p}
+                value={config.lan_address ?? ""}
+                onChange={(e) => save({ lan_address: e.target.value || null })}
+              >
+                <option value="">Automatic{hosting.addresses[0] && ` (${hosting.addresses[0].address})`}</option>
+                {hosting.addresses.map((a) => (
+                  <option key={a.address} value={a.address}>
+                    {a.address} ({a.interface}
+                    {a.virtual && ", virtual"})
+                  </option>
+                ))}
+                {config.lan_address && !hosting.addresses.some((a) => a.address === config.lan_address) && (
+                  <option value={config.lan_address}>{config.lan_address} (not connected)</option>
+                )}
+              </Select>
+            )}
+          </Field>
+        )}
         <Port config={config} save={save} />
       </div>
-      {hosting.addresses.length === 0 && (
+      {!inBrowser && hosting.addresses.length === 0 && (
         <Note tone="warn" icon={<TriangleAlert />}>
           This computer is not connected to a network.
         </Note>
@@ -411,12 +422,14 @@ function Custom({ config, save }: { config: Config; save: Save }) {
           })
         }
       />
-      <Switch
-        label="The web server runs on another computer"
-        hint="Memento then accepts connections from your network instead of only from this computer."
-        checked={config.custom_bind_all}
-        onChange={(custom_bind_all) => save({ custom_bind_all })}
-      />
+      {!inBrowser && (
+        <Switch
+          label="The web server runs on another computer"
+          hint="Memento then accepts connections from your network instead of only from this computer."
+          checked={config.custom_bind_all}
+          onChange={(custom_bind_all) => save({ custom_bind_all })}
+        />
+      )}
     </>
   );
 }
@@ -498,12 +511,19 @@ function Limits({ config }: { config: Config }) {
   return (
     <Section title="Limits">
       <div className="grid gap-5">
-        <Switch
-          label="Keep this computer awake while sharing"
-          hint="Prevents sleep mode. Closing the lid of a laptop can still put it to sleep."
-          checked={config.keep_awake}
-          onChange={(keep_awake) => save.mutate({ keep_awake })}
-        />
+        {inBrowser ? (
+          <Note icon={<Info />}>
+            Memento cannot keep the computer awake from inside its container. Turn off sleep mode in the settings of the
+            computer while you are sharing, and keep the lid of a laptop open.
+          </Note>
+        ) : (
+          <Switch
+            label="Keep this computer awake while sharing"
+            hint="Prevents sleep mode. Closing the lid of a laptop can still put it to sleep."
+            checked={config.keep_awake}
+            onChange={(keep_awake) => save.mutate({ keep_awake })}
+          />
+        )}
         <div className="grid grid-cols-2 gap-4">
           <TextSetting
             label="Upload limit (Mbit/s)"

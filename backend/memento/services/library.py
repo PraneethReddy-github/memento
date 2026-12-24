@@ -807,8 +807,8 @@ class Library:
         event = self._app.events.get(event_id)
         if event["status"] != "active":
             raise MementoError("Restore the event from the archive before adding media.")
-        chosen = [Path(p) for p in paths]
-        if not chosen or not all(p.is_absolute() for p in chosen):
+        chosen = [self._app.folder(p) for p in paths]
+        if not chosen:
             raise MementoError("Choose at least one file or folder.")
         for path in chosen:
             resolved = path.resolve()

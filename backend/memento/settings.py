@@ -53,7 +53,7 @@ class Processing(Model):
 class Hosting(Model):
     mode: Literal["lan", "tunnel", "custom"] = "lan"
     port: Annotated[int, Field(ge=1024, le=65535)] = 8420
-    #: Preferred LAN address; None picks the address of the default route.
+    #: Preferred LAN address; None picks the address of the default route. In a container it has to be entered.
     lan_address: str | None = None
     lan_https: bool = False
     tunnel: Literal["quick", "named"] = "quick"
@@ -75,6 +75,14 @@ class Hosting(Model):
         if not re.fullmatch(r"https://[A-Za-z0-9.-]+(:\d{1,5})?", value):
             raise ValueError("Enter an address such as https://photos.example.com, without a path.")
         return value.lower()
+
+    @field_validator("lan_address")
+    @classmethod
+    def _address(cls, value: str | None) -> str | None:
+        value = (value or "").strip().lower()
+        if value and not re.fullmatch(r"[a-z0-9](?:[a-z0-9.-]{0,251}[a-z0-9])?", value):
+            raise ValueError("Enter an address such as 192.168.1.20 or laptop.local, without http and port.")
+        return value or None
 
     @field_validator("tunnel_hostname")
     @classmethod

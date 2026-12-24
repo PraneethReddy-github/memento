@@ -19,6 +19,9 @@ if TYPE_CHECKING:
     from ..app import App
 
 
+ANY = "0.0.0.0"  # noqa: S104
+
+
 class Traffic:
     """Counts transfers and enforces the shared bandwidth limit."""
 
@@ -128,12 +131,17 @@ class Hosting:
 
     # -- start and stop --------------------------------------------------------------------------
 
+    def _addresses(self) -> list[dict[str, Any]]:
+        """A container only sees its own inner network, which is of no use to participants."""
+        return [] if self._app.folders is not None else network.local_addresses()
+
     def start(self) -> dict[str, Any]:
         with self._lock:
             if self.running:
                 return self.status()
             config = self._app.settings.current.hosting
-            addresses = network.local_addresses()
+            addresses = self._addresses()
+            contained = self._app.folders is not None
             certificate: dict[str, Any] = {}
             token = None
             self._fingerprint = None
@@ -141,14 +149,16 @@ class Hosting:
                 chosen = {a["address"] for a in addresses}
                 self._address = (
                     config.lan_address
-                    if config.lan_address in chosen
+                    if contained or config.lan_address in chosen
                     else next((a["address"] for a in addresses), None)
                 )
+                if self._address is None and contained:
+                    raise MementoError("Enter the address of this computer in your network first.")
                 if self._address is None:
                     raise MementoError(
                         "This computer is not connected to a network. Connect to Wi-Fi or Ethernet first."
                     )
-                bind = self._address
+                bind = ANY if contained else self._address
                 if config.lan_https:
                     cert, key, self._fingerprint = network.ensure_certificate(
                         self._app.paths.secure, [self._address]
@@ -166,7 +176,7 @@ class Hosting:
             else:
                 if not config.custom_url:
                     raise MementoError("Enter the public address of your reverse proxy first.")
-                bind = "0.0.0.0" if config.custom_bind_all else "127.0.0.1"  # noqa: S104
+                bind = ANY if contained or config.custom_bind_all else "127.0.0.1"
             if not network.port_free(bind, config.port):
                 raise Conflict(
                     f"Port {config.port} is already in use. Choose another port in the hosting settings."
@@ -268,7 +278,7 @@ class Hosting:
         address = (
             self._address
             if self.running
-            else (config.lan_address or next((a["address"] for a in network.local_addresses()), None))
+            else (config.lan_address or next((a["address"] for a in self._addresses()), None))
         )
         if not address:
             return None
@@ -320,7 +330,7 @@ class Hosting:
             "error": self.error,
             "restart_required": pending,
             "certificate_fingerprint": self._fingerprint if running else None,
-            "addresses": network.local_addresses(),
+            "addresses": self._addresses(),
             "tunnel": self.tunnel.status(),
             "has_tunnel_token": self._app.settings.get_raw(self.TOKEN_KEY) is not None,
             "traffic": self.traffic.status(),
@@ -334,8 +344,10 @@ class Hosting:
         def add(key: str, title: str, state: str, detail: str) -> None:
             out.append({"key": key, "title": title, "state": state, "detail": detail})
 
-        addresses = network.local_addresses()
-        if addresses:
+        addresses = self._addresses()
+        if self._app.folders is not None:
+            pass  # the network of the computer cannot be seen from inside a container
+        elif addresses:
             add(
                 "network",
                 "Network connection",
@@ -367,7 +379,7 @@ class Hosting:
             )
             return out
         scheme = "https" if self._active.get("lan_https") and self.active_mode == "lan" else "http"
-        host = self._active["bind"] if self._active["bind"] != "0.0.0.0" else "127.0.0.1"  # noqa: S104
+        host = self._active["bind"] if self._active["bind"] != ANY else "127.0.0.1"
         local = network.check_url(f"{scheme}://{host}:{self._active['port']}", self.instance, insecure=True)
         add(
             "server",

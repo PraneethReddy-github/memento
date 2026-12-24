@@ -9,7 +9,9 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 import anyio
-from starlette.responses import Response
+from starlette.responses import HTMLResponse, Response
+
+from ..util import NotFound
 
 if TYPE_CHECKING:
     from ..services.hosting import Traffic
@@ -121,3 +123,32 @@ class MediaResponse(Response):
                 "headers": [(k.encode("latin-1"), v.encode("latin-1")) for k, v in headers.items()],
             }
         )
+
+
+def website(dist: Path | None, path: str) -> Response:
+    """Static files of a web app; every unknown path returns the app itself."""
+    if dist is None or not (dist / "index.html").is_file():
+        return HTMLResponse("<p>The website is not installed.</p>", 503)
+    if path:
+        target = (dist / path).resolve()
+        if dist.resolve() in target.parents and target.is_file():
+            mime = _STATIC.get(target.suffix)
+            if mime is None:
+                raise NotFound("Not found.")
+            return MediaResponse(target, mime, cache_seconds=31_536_000 if path.startswith("assets/") else 0)
+    return MediaResponse(dist / "index.html", "text/html; charset=utf-8")
+
+
+_STATIC = {
+    ".html": "text/html; charset=utf-8",
+    ".js": "text/javascript; charset=utf-8",
+    ".css": "text/css; charset=utf-8",
+    ".svg": "image/svg+xml",
+    ".png": "image/png",
+    ".ico": "image/x-icon",
+    ".webp": "image/webp",
+    ".woff2": "font/woff2",
+    ".webmanifest": "application/manifest+json",
+    ".json": "application/json",
+    ".txt": "text/plain; charset=utf-8",
+}
