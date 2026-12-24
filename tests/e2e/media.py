@@ -47,8 +47,6 @@ subprocess.run(
         "testsrc2=size=640x360:rate=25:duration=4",
         "-f",
         "lavfi",
-    ]
-    + [
         "-i",
         "sine=duration=4",
         "-pix_fmt",
