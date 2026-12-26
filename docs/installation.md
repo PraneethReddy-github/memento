@@ -48,6 +48,18 @@ restore a backup, which has its own passphrase.
 The recognition models are optional and are downloaded in the third setup step. Without internet access, put the files
 into `photos/models` and choose **Add from a folder**.
 
+## Podman instead of Docker
+
+Podman without root rights needs one more line in `compose.yaml`, below `image:`. Without it, Memento cannot write into
+the folder `backups`.
+
+```yaml
+userns_mode: "keep-id:uid=1000,gid=1000"
+```
+
+The commands stay the same if `docker compose` uses Podman, for which `systemctl --user enable --now podman.socket` has to
+run once. Podman does not start the container again after a restart of the computer; use `docker compose up -d`.
+
 ## Adding photos
 
 - **From the device in front of you:** drop files or folders into the window, or use **Add photos**. Interrupted
