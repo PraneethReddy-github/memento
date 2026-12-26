@@ -1,6 +1,7 @@
 # Memento as one container for laptops, home servers and the Raspberry Pi (amd64 and arm64).
 
-FROM node:24-trixie-slim AS web
+# The websites are the same for every processor, so they are built only once.
+FROM --platform=$BUILDPLATFORM node:24-trixie-slim AS web
 WORKDIR /src
 COPY package.json package-lock.json ./
 COPY packages/ui/package.json packages/ui/
@@ -14,7 +15,7 @@ COPY apps apps
 RUN npm run build:web && node scripts/notices.mjs > /notices.txt
 
 # Only its two programs are used, for the fixed public address. docs/networking.md explains how to update it.
-FROM tailscale/tailscale:v1.104.7@sha256:72c1e19e0aedca96b8533bbb0b4368564410ff20b17e53b804eb6c1f04a31be4 AS tailscale
+FROM docker.io/tailscale/tailscale:v1.104.7@sha256:72c1e19e0aedca96b8533bbb0b4368564410ff20b17e53b804eb6c1f04a31be4 AS tailscale
 
 FROM python:3.13-slim-trixie
 RUN apt-get update \
