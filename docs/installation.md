@@ -30,9 +30,14 @@ memory card.
 ## Start and set up
 
 ```sh
-docker compose up -d --build
+mkdir memento && cd memento && mkdir photos backups
+curl -LO https://github.com/PraneethReddy-github/memento/releases/latest/download/compose.yaml
+docker compose up -d
 docker compose logs memento
 ```
+
+This downloads the finished image of the latest release. To build it yourself instead, clone the repository and run
+`docker compose up -d --build` in it.
 
 Open the link from the log. The code in it makes sure that only the person who runs the container can choose the
 password. The code changes with every start until a password is set.
@@ -63,12 +68,15 @@ sleep mode in the energy settings of the computer and keep the lid of a laptop o
 
 ## Updates
 
+Create a backup first. Then change the version behind `image:` in `compose.yaml` to the one you want from the
+[list of releases](https://github.com/PraneethReddy-github/memento/releases), and start again:
+
 ```sh
-git pull
-docker compose up -d --build
+docker compose up -d
 ```
 
-Your data stays in the Docker volume `library`. Create a backup first.
+If you build Memento yourself, use `git pull` and `docker compose up -d --build`. Your data stays in the Docker volume
+`library` either way.
 
 ## Backup and restore
 
